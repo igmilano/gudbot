@@ -1,0 +1,8 @@
+name = "nxo-gudbot"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "KV"
+# Replace with your own KV namespace id.
+id = "00000000000000000000000000000000"

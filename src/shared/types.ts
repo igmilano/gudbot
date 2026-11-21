@@ -1,0 +1,37 @@
+export type Lang = 'es' | 'en';
+export type L10n = Record<Lang, string>;
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+export type StackId = 'laravel' | 'php' | 'wordpress' | 'next' | 'vite' | 'django' | 'fastapi';
+export type ServerId = 'nginx' | 'apache' | 'caddy' | 'unknown';
+export type Probe =
+  | { kind: 'http'; path: string; query?: string; scheme?: 'http'; headers?: Record<string, string>; userAgent?: string }
+  | { kind: 'header'; htmlOnly?: boolean }  // htmlOnly: skipped when the home is not an HTML page
+  | { kind: 'dns'; record: 'SPF' | 'DMARC' | 'CAA' }
+  | { kind: 'bundle' }
+  | { kind: 'backend'; provider: 'supabase' | 'firebase' };
+export interface HeaderMatch { name: string; regex?: string }
+export interface Match {
+  failWhen: 'match' | 'no-match';
+  status?: number[];                       // defaults to [200]
+  bodyRegex?: string;
+  notHtml?: boolean;
+  header?: HeaderMatch | HeaderMatch[];    // all must hold
+  anyHeader?: HeaderMatch[];               // at least one must hold
+  noEvidence?: boolean;                    // for matches whose line cannot be masked, such as binary files
+}
+export interface Check {
+  id: string; name: L10n; section: 'security' | 'ai'; stacks: StackId[] | ['*']; severity: Severity;
+  probe: Probe; match?: Match; title: L10n; why: L10n;
+  fix: { generic: L10n; nginx?: string; apache?: string; caddy?: string };
+}
+export type Status = 'fail' | 'pass' | 'unknown' | 'info';
+export interface CheckResult { id: string; status: Status; subject?: string; evidence?: string; reason?: 'timeout' | 'blocked' | 'ambiguous' }
+export interface Baseline { status: number; hash: string }
+export interface Stats { day: string; used: number; total: number; limit: number; resetsAt: string }
+export interface Env { KV: KVNamespace; TURNSTILE_SECRET: string; TOKEN_SECRET: string }
+export interface StartOk { token: string; host: string; page: string; stacks: StackId[]; server: ServerId; batches: number; bot: number;
+  headerResults: CheckResult[]; bundles: string[]; skippedBundles: number; stats: Stats }
+export interface Backends {
+  supabase?: { url: string; key: string; tables: string[] };
+  firebase?: { projectId: string; apiKey: string; databaseURL?: string; storageBucket?: string; collections: string[] };
+}
