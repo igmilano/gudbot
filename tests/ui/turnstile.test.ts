@@ -5,7 +5,12 @@ import type { Api, ApiError } from '../../src/ui/api';
 import { setLang } from '../../src/ui/i18n';
 import { loadTurnstile, mountApp } from '../../src/ui/main';
 
-type RenderOptions = { callback?: (token: string) => void; 'expired-callback'?: () => void };
+type RenderOptions = {
+  appearance?: string;
+  callback?: (token: string) => void;
+  'expired-callback'?: () => void;
+  'before-interactive-callback'?: () => void;
+};
 
 const STATS: Stats = { day: '2026-11-21', used: 88, total: 4830, limit: 300, resetsAt: '2026-11-22T00:00:00Z' };
 
@@ -72,6 +77,18 @@ describe('Turnstile', () => {
     expect(send(root).disabled).toBe(false);
     fake.widgets[0].options['expired-callback']!();
     expect(send(root).disabled).toBe(true);
+  });
+
+  it('keeps the widget out of the layout until Turnstile asks the visitor to interact', async () => {
+    const fake = fakeTurnstile();
+    window.turnstile = fake.turnstile;
+    script.onload!(new Event('load'));
+    const root = await mount(fakeApi());
+    const box = root.querySelector('.ts')!;
+    expect(fake.widgets[0].options.appearance).toBe('interaction-only');
+    expect(box.classList.contains('on')).toBe(false);
+    fake.widgets[0].options['before-interactive-callback']!();
+    expect(box.classList.contains('on')).toBe(true);
   });
 
   it('spends the token on submit and needs a fresh widget and token for the next one', async () => {

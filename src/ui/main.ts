@@ -15,9 +15,11 @@ declare global {
       render(el: HTMLElement, opts: {
         sitekey: string;
         theme?: 'light' | 'dark' | 'auto';
+        appearance?: 'always' | 'execute' | 'interaction-only';
         callback?: (token: string) => void;
         'expired-callback'?: () => void;
         'error-callback'?: () => void;
+        'before-interactive-callback'?: () => void;
       }): string | undefined;
       remove(widgetId: string): void;
     };
@@ -119,9 +121,12 @@ function renderTurnstile(): void {
   turnstileWidget = window.turnstile.render(target.box, {
     sitekey: import.meta.env.VITE_TURNSTILE_SITEKEY || TURNSTILE_TEST_SITEKEY,
     theme: 'light',
+    appearance: 'interaction-only',
     callback: token => setToken(token),
     'expired-callback': () => setToken(''),
     'error-callback': () => setToken(''),
+    // The widget's markup is the same whether hidden or shown, so the box only takes space once it asks for a click.
+    'before-interactive-callback': () => target.box.classList.add('on'),
   });
 }
 

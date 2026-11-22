@@ -84,7 +84,9 @@ This starts the Vite dev server on http://localhost:5173. Only the static UI wor
 ### Full stack
 
 The functions read their secrets from `.dev.vars`, and Vite reads the Turnstile site key from `.env` at build
-time. Both example files contain Cloudflare's public Turnstile test keys, which always pass:
+time. Both example files contain Cloudflare's public Turnstile test keys, which always pass without showing the
+widget. To see the widget as a visitor who must click would, set `VITE_TURNSTILE_SITEKEY` to
+`3x00000000000000000000FF`, which forces an interactive challenge:
 
 ```sh
 cp .dev.vars.example .dev.vars
@@ -132,8 +134,9 @@ You need a Cloudflare account and Wrangler logged in (`npx wrangler login`).
    npx wrangler kv namespace create KV
    ```
 
-3. Create a Turnstile widget in the Cloudflare dashboard for your Pages hostname. Note its site key and secret
-   key.
+3. Create a Turnstile widget in the Cloudflare dashboard for your Pages hostname, in Managed mode. Note its site
+   key and secret key. The UI renders it with `appearance: 'interaction-only'`, so most visitors never see it;
+   it only appears, as a checkbox under the form, when Turnstile decides a visitor needs to click.
 
 4. Set the two secrets of the Pages project. `TOKEN_SECRET` signs scan tokens; use a long random value:
 
