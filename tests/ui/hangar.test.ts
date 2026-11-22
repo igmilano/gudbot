@@ -43,7 +43,7 @@ describe('renderHangar', () => {
     renderHangar(el, stats(88));
     expect(el.querySelector('.h b')?.textContent).toBe('Quedan 212 bots por hoy');
     expect(el.querySelector('.h .mono')?.textContent).toBe('4.830 sitios revisados');
-    expect(el.querySelector('.f')?.textContent).toMatch(/^Hay 300 bots por día\. Se renuevan a las? \d\d:\d\d\.$/);
+    expect(el.querySelector('.f')?.textContent).toMatch(/^Hay 300 bots por día\. Se renuevan a las? \d\d:\d\d \(GMT[+-]?[\d:]*\)\.$/);
   });
 
   it('labels the grid with the count instead of exposing every slot', () => {

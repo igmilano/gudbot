@@ -56,19 +56,28 @@ describe('t', () => {
 
 describe('formatReset', () => {
   it('uses "a la" for one o\'clock in Spanish', () => {
-    expect(formatReset('2026-11-22T00:00:00Z', 'es', 'Europe/Madrid')).toBe('Hay 300 bots por día. Se renuevan a la 01:00.');
+    expect(formatReset('2026-11-22T00:00:00Z', 'es', 'Europe/Madrid')).toBe('Hay 300 bots por día. Se renuevan a la 01:00 (GMT+1).');
   });
 
   it('uses "a las" for other hours in Spanish', () => {
-    expect(formatReset('2026-11-22T00:00:00Z', 'es', 'America/Argentina/Buenos_Aires')).toBe('Hay 300 bots por día. Se renuevan a las 21:00.');
+    expect(formatReset('2026-11-22T00:00:00Z', 'es', 'America/Argentina/Buenos_Aires')).toBe('Hay 300 bots por día. Se renuevan a las 21:00 (GMT-3).');
   });
 
   it('formats English in 24 h', () => {
-    expect(formatReset('2026-11-22T00:00:00Z', 'en', 'America/Argentina/Buenos_Aires')).toBe('There are 300 bots per day. They reset at 21:00.');
+    expect(formatReset('2026-11-22T00:00:00Z', 'en', 'America/Argentina/Buenos_Aires')).toBe('There are 300 bots per day. They reset at 21:00 (GMT-3).');
   });
 
   it('uses the given daily limit', () => {
-    expect(formatReset('2026-11-22T00:00:00Z', 'en', 'Europe/Madrid', 150)).toBe('There are 150 bots per day. They reset at 01:00.');
+    expect(formatReset('2026-11-22T00:00:00Z', 'en', 'Europe/Madrid', 150)).toBe('There are 150 bots per day. They reset at 01:00 (GMT+1).');
+  });
+
+  it('shows a half-hour offset', () => {
+    expect(formatReset('2026-11-22T00:00:00Z', 'en', 'Asia/Kolkata')).toBe('There are 300 bots per day. They reset at 05:30 (GMT+5:30).');
+  });
+
+  it('uses the visitor\'s zone when none is given', () => {
+    const visitorZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(formatReset('2026-11-22T00:00:00Z', 'en')).toBe(formatReset('2026-11-22T00:00:00Z', 'en', visitorZone));
   });
 });
 

@@ -21,8 +21,8 @@ export const STRINGS: Record<string, L10n> = {
   left_one: { es: 'Queda 1 bot por hoy', en: '1 bot left today' },
   total: { es: '{n} sitios revisados', en: '{n} sites checked' },
   total_one: { es: '1 sitio revisado', en: '1 site checked' },
-  reset: { es: 'Hay {limit} bots por día. Se renuevan a las {time}.', en: 'There are {limit} bots per day. They reset at {time}.' },
-  reset_one: { es: 'Hay {limit} bots por día. Se renuevan a la {time}.', en: 'There are {limit} bots per day. They reset at {time}.' },
+  reset: { es: 'Hay {limit} bots por día. Se renuevan a las {time} ({zone}).', en: 'There are {limit} bots per day. They reset at {time} ({zone}).' },
+  reset_one: { es: 'Hay {limit} bots por día. Se renuevan a la {time} ({zone}).', en: 'There are {limit} bots per day. They reset at {time} ({zone}).' },
   countdown: { es: 'Vuelven en {time}', en: "They're back in {time}" },
   stats_unavailable: { es: 'Contador no disponible por ahora', en: 'Counter unavailable right now' },
 
@@ -143,12 +143,13 @@ export function formatNumber(n: number, lang: Lang): string {
 }
 
 export function formatReset(resetsAt: string, lang: Lang, timeZone?: string, limit: number = DAILY_LIMIT): string {
-  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
+  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone, timeZoneName: 'shortOffset' })
     .formatToParts(new Date(resetsAt));
   const hour = parts.find((p) => p.type === 'hour')?.value ?? '00';
   const minute = parts.find((p) => p.type === 'minute')?.value ?? '00';
+  const zone = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'UTC';
   const key = hour === '01' ? 'reset_one' : 'reset';
-  return translate(lang, key, { limit: formatNumber(limit, lang), time: `${hour}:${minute}` });
+  return translate(lang, key, { limit: formatNumber(limit, lang), time: `${hour}:${minute}`, zone });
 }
 
 export function formatCountdown(ms: number, lang: Lang): string {
