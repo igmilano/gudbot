@@ -12,7 +12,9 @@ html, body { margin: 0; background: #2438e0; }
 
 /* home */
 .bx .top { display: flex; justify-content: space-between; align-items: center; }
-.bx .top b { font-family: 'Pixelify Sans', monospace; font-size: 24px; font-weight: 700; }
+.bx .top .mark { font-family: 'Pixelify Sans', monospace; font-size: 36px; font-weight: 700; line-height: 1; white-space: nowrap; }
+/* Ink box and side bearings of the font's own "o", so the advance stays .603em. */
+.bx .top .mark svg { display: inline; width: .48em; height: .5486em; margin: 0 .063em 0 .06em; vertical-align: baseline; }
 .bx .top .lang button { font-size: 12px; }
 .bx .top .lang button[aria-pressed="true"] { background: var(--cream); color: var(--blue); font-weight: 700; padding: 1px 5px; }
 
@@ -103,6 +105,7 @@ html, body { margin: 0; background: #2438e0; }
 
 @media (max-width: 639px) {
   .bx .in { padding: 0 16px; }
+  .bx .top .mark { font-size: 30px; }
   .bx .say { font-size: 38px; margin-top: 34px; }
   .bx .field .v { height: 60px; padding: 0 14px; font-size: 22px; }
   .bx .field .go { padding: 0 14px; font-size: 18px; }

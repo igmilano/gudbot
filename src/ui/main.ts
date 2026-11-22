@@ -1,7 +1,7 @@
 import './styles.css';
 import { planBatches } from '../catalog/index';
 import type { Lang, Stats } from '../shared/types';
-import { botSvg } from '../shared/bot';
+import { botSvg, letterOBotSvg } from '../shared/bot';
 import { api, type Api, type ApiError } from './api';
 import { detectLang, formatCountdown, getLang, setLang, t } from './i18n';
 import { renderHangar } from './render/hangar';
@@ -45,7 +45,7 @@ export function onSubmit(handler: SubmitHandler): void {
   submitHandler = handler;
 }
 
-const TOP = '<header class="top"><b>gudbot</b><span class="mono lang" role="group"><button type="button" data-lang="es">ES</button> <button type="button" data-lang="en">EN</button></span></header>';
+const TOP = `<header class="top"><b class="mark" role="img" aria-label="gudbot"><span aria-hidden="true">gudb</span>${letterOBotSvg()}<span aria-hidden="true">t</span></b><span class="mono lang" role="group"><button type="button" data-lang="es">ES</button> <button type="button" data-lang="en">EN</button></span></header>`;
 
 const HOME = `
 <div class="in">

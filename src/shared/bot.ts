@@ -49,3 +49,19 @@ export function botSvg(index: number, opts: { ink?: boolean } = {}): string {
 
   return `<svg viewBox="0 0 9 9" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
 }
+
+// Body follows the 7x7 grid of Pixelify Sans' bold "o" (2-unit stroke, clipped corners) so it passes for the letter; row 0 is the antenna.
+export function letterOBotSvg(): string {
+  const body = 'currentColor';
+  const s =
+    rect(3, 0, 1, 1, body) +
+    rect(1, 1, 5, 1, body) +
+    rect(0, 2, 7, 1, body) +
+    rect(0, 3, 2, 3, body) +
+    rect(5, 3, 2, 3, body) +
+    rect(0, 6, 7, 1, body) +
+    rect(1, 7, 5, 1, body) +
+    rect(2, 4, 1, 1, YELLOW) +
+    rect(4, 4, 1, 1, YELLOW);
+  return `<svg viewBox="0 0 7 8" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${s}</svg>`;
+}
