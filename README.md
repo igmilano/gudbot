@@ -117,7 +117,7 @@ curl -s http://127.0.0.1:8788/api/stats
 
 curl -s -X POST http://127.0.0.1:8788/api/scan/start \
   -H 'content-type: application/json' \
-  -d '{"host":"localhost","turnstile":"x","consent":true}'
+  -d '{"host":"localhost","turnstile":"x"}'
 # {"error":"invalid_host"}  (HTTP 400)
 ```
 

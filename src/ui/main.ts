@@ -63,7 +63,7 @@ const HOME = `
     <input class="v" name="host" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="go" type="submit" disabled><i></i><span data-t="send"></span></button>
   </form>
-  <div class="under"><label><input type="checkbox" name="consent"><span data-t="consent"></span></label><span data-t="notice_short"></span></div>
+  <div class="under"><span data-t="notice_short"></span></div>
   <div class="err" role="alert" hidden></div>
   <div class="ts"></div>
   <section class="hang"></section>
@@ -140,7 +140,6 @@ function errorText(error: ApiError): string {
   const wait = error.retryAfterS;
   switch (error.error) {
     case 'invalid_host':
-    case 'consent':
     case 'captcha':
     case 'private_host':
     case 'unreachable':
@@ -167,7 +166,7 @@ function errorText(error: ApiError): string {
   }
 }
 
-export interface HomeOptions { host?: string; consent?: boolean; error?: ApiError; stats?: Stats }
+export interface HomeOptions { host?: string; error?: ApiError; stats?: Stats }
 
 export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>, options: HomeOptions = {}): Promise<void> {
   clearTimeout(refetchTimer);
@@ -175,13 +174,11 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   root.innerHTML = HOME;
   const form = root.querySelector('form')!;
   const host = root.querySelector<HTMLInputElement>('input[name="host"]')!;
-  const consent = root.querySelector<HTMLInputElement>('input[name="consent"]')!;
   const send = root.querySelector<HTMLButtonElement>('.go')!;
   const sendBot = send.querySelector('i')!;
   const hangar = root.querySelector<HTMLElement>('.hang')!;
   const errorBox = root.querySelector<HTMLElement>('.err')!;
   host.value = options.host ?? '';
-  consent.checked = options.consent ?? false;
 
   let stats: Stats | null = null;
   let statsSettled = false;
@@ -189,7 +186,7 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
 
   const updateSend = () => {
     const exhausted = stats !== null && stats.used >= stats.limit;
-    send.disabled = exhausted || !consent.checked || host.value.trim() === '' || (turnstileRequired && !turnstileToken);
+    send.disabled = exhausted || host.value.trim() === '' || (turnstileRequired && !turnstileToken);
     if (errorAction && options.error?.error === 'expired') errorAction.disabled = send.disabled;
   };
 
@@ -234,7 +231,6 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   };
 
   host.addEventListener('input', updateSend);
-  consent.addEventListener('change', updateSend);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (send.disabled) return;
@@ -317,7 +313,7 @@ function showReport(root: HTMLElement, client: Api, state: ReportState, source: 
     event.preventDefault();
     if (sharedReportId()) history.replaceState(null, '', '/');
     void mountHome(root, client, { host: host.value.trim(), stats });
-    root.querySelector<HTMLInputElement>('input[name="consent"]')?.focus();
+    root.querySelector<HTMLInputElement>('input[name="host"]')?.focus();
   });
 
   draw();
@@ -341,7 +337,7 @@ async function visit(root: HTMLElement, client: Api, requested: string, turnstil
   let stats: Stats | undefined;
   let token = '';
   let state: ReportState | undefined;
-  const backHome = (error: ApiError) => void mountHome(root, client, { host: requested, consent: true, error, stats });
+  const backHome = (error: ApiError) => void mountHome(root, client, { host: requested, error, stats });
 
   try {
     await runScan(requested, turnstile, client, (event) => {

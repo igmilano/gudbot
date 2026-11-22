@@ -28,14 +28,14 @@ describe('api', () => {
     await expect(api.getStats()).rejects.toThrow();
   });
 
-  it('posts the scan start with consent and returns the body', async () => {
+  it('posts the scan start and returns the body', async () => {
     const ok = { token: 'tk', host: 'ejemplo.com' };
     const fetchMock = stubFetch(() => json(ok));
     expect(await api.startScan('ejemplo.com', 'ts-token')).toEqual(ok);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/scan/start');
     expect(init?.method).toBe('POST');
-    expect(JSON.parse(String(init?.body))).toEqual({ host: 'ejemplo.com', turnstile: 'ts-token', consent: true });
+    expect(JSON.parse(String(init?.body))).toEqual({ host: 'ejemplo.com', turnstile: 'ts-token' });
   });
 
   it('posts batch and backend calls to their endpoints', async () => {

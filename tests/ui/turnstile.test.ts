@@ -45,9 +45,6 @@ async function mount(api: Api) {
   const host = root.querySelector<HTMLInputElement>('input[name="host"]')!;
   host.value = 'ejemplo.com';
   host.dispatchEvent(new Event('input'));
-  const consent = root.querySelector<HTMLInputElement>('input[name="consent"]')!;
-  consent.checked = true;
-  consent.dispatchEvent(new Event('change'));
   return root;
 }
 

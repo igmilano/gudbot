@@ -104,7 +104,6 @@ export async function handleStart(req: Request, env: Env, deps: Deps): Promise<R
   try {
     const body = await readJsonObject(req);
     if (typeof body?.host !== 'string') return fail(400, 'invalid_host');
-    if (body.consent !== true) return fail(400, 'consent');
     const normalized = normalizeHost(body.host);
     if (!normalized.ok) return fail(400, 'invalid_host');
     host = normalized.host;

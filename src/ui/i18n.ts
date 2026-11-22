@@ -14,7 +14,6 @@ export const STRINGS: Record<string, L10n> = {
   placeholder: { es: 'tusitio.com', en: 'yoursite.com' },
   host_label: { es: 'Dominio a revisar', en: 'Domain to check' },
   send: { es: 'Mandar bot', en: 'Send bot' },
-  consent: { es: 'Es mi sitio o tengo permiso para revisarlo', en: "It's my site or I have permission to check it" },
   notice_short: { es: 'Revisión básica. No reemplaza una auditoría.', en: "Basic check. It doesn't replace an audit." },
   lang_switch: { es: 'Idioma', en: 'Language' },
   left: { es: 'Quedan {n} bots por hoy', en: '{n} bots left today' },
@@ -73,7 +72,6 @@ export const STRINGS: Record<string, L10n> = {
   },
 
   err_invalid_host: { es: 'Ese dominio no parece válido. Probá con algo como tusitio.com.', en: "That domain doesn't look valid. Try something like yoursite.com." },
-  err_consent: { es: 'Marcá la casilla de permiso para mandar el bot.', en: 'Tick the permission box to send the bot.' },
   err_captcha: { es: 'No pude confirmar que sos una persona. Esperá la verificación y probá de nuevo.', en: "I couldn't confirm you're a person. Wait for the check and try again." },
   err_private_host: { es: 'Ese dominio apunta a una red privada. Solo reviso sitios públicos.', en: 'That domain points to a private network. I only check public sites.' },
   err_unreachable: { es: 'No pude llegar a ese sitio. Revisá que esté en línea.', en: "I couldn't reach that site. Check that it's online." },

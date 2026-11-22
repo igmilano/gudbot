@@ -106,11 +106,9 @@ describe('mountHome', () => {
     document.body.appendChild(root);
     await mountHome(root, { getStats });
     const host = root.querySelector<HTMLInputElement>('input[name="host"]')!;
-    const consent = root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     const send = root.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const type = (value: string) => { host.value = value; host.dispatchEvent(new Event('input')); };
-    const check = (on: boolean) => { consent.checked = on; consent.dispatchEvent(new Event('change')); };
-    return { root, host, consent, send, type, check };
+    return { root, host, send, type };
   };
 
   it('renders the home screen texts', async () => {
@@ -118,35 +116,30 @@ describe('mountHome', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Mandá un bot bueno antes de que lleguen los malos.');
     expect(root.querySelector('h1 em')?.textContent).toBe('los malos.');
     expect(root.textContent).toContain('Revisión básica. No reemplaza una auditoría.');
-    expect(root.textContent).toContain('Es mi sitio o tengo permiso para revisarlo');
     expect(root.querySelector<HTMLInputElement>('input[name="host"]')?.placeholder).toBe('tusitio.com');
     expect(root.querySelector('.hang .h b')?.textContent).toBe('Quedan 212 bots por hoy');
     expect(root.querySelector('.go i')?.innerHTML).toBe(asDom(botSvg(88, { ink: true })));
   });
 
-  it('enables the button only with consent and a host', async () => {
-    const { send, type, check } = await mount(async () => stats(88));
+  it('enables the button only with a host', async () => {
+    const { send, type } = await mount(async () => stats(88));
     expect(send.disabled).toBe(true);
     type('ejemplo.com');
-    expect(send.disabled).toBe(true);
-    check(true);
     expect(send.disabled).toBe(false);
     type('   ');
     expect(send.disabled).toBe(true);
   });
 
   it('keeps the button disabled when the day is used up', async () => {
-    const { root, send, type, check } = await mount(async () => stats(300));
+    const { root, send, type } = await mount(async () => stats(300));
     type('ejemplo.com');
-    check(true);
     expect(send.disabled).toBe(true);
     expect(root.querySelector('.hang .h b')?.textContent).toBe('Vuelven en 3 h 12 min');
   });
 
   it('shows the counter as unavailable when stats fail and still allows sending', async () => {
-    const { root, send, type, check } = await mount(async () => { throw new Error('down'); });
+    const { root, send, type } = await mount(async () => { throw new Error('down'); });
     type('ejemplo.com');
-    check(true);
     expect(send.disabled).toBe(false);
     expect(root.querySelector('.hang .h b')?.textContent).toBe('Contador no disponible por ahora');
     expect(root.querySelector('.go i')?.innerHTML).toBe(asDom(botSvg(0, { ink: true })));
@@ -197,9 +190,8 @@ describe('mountHome', () => {
   it('hands the trimmed host to the submit handler', async () => {
     const handler = vi.fn();
     onSubmit(handler);
-    const { root, type, check } = await mount(async () => stats(88));
+    const { root, type } = await mount(async () => stats(88));
     type(' ejemplo.com ');
-    check(true);
     root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(handler).toHaveBeenCalledWith('ejemplo.com', '');
   });

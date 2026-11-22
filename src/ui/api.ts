@@ -51,7 +51,7 @@ export const api: Api = {
   },
 
   startScan(host, turnstile) {
-    return postJson<StartOk>('/api/scan/start', { host, turnstile, consent: true });
+    return postJson<StartOk>('/api/scan/start', { host, turnstile });
   },
 
   runBatchCall(token, index) {

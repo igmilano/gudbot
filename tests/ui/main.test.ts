@@ -47,9 +47,6 @@ function submit(root: HTMLElement, host = 'ejemplo.com') {
   const input = root.querySelector<HTMLInputElement>('input[name="host"]')!;
   input.value = host;
   input.dispatchEvent(new Event('input'));
-  const consent = root.querySelector<HTMLInputElement>('input[name="consent"]')!;
-  consent.checked = true;
-  consent.dispatchEvent(new Event('change'));
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 }
 

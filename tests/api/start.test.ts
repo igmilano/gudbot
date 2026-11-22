@@ -50,7 +50,7 @@ function startRequest(body: unknown, ip = IP): Request {
   });
 }
 
-const validBody = { host: 'ejemplo.com', turnstile: 'captcha-token', consent: true };
+const validBody = { host: 'ejemplo.com', turnstile: 'captcha-token' };
 
 describe('handleStart', () => {
   it('admits a scan and returns a verifiable token with the batch plan', async () => {
@@ -133,18 +133,9 @@ describe('handleStart', () => {
     expect(siteCalls[1]).toMatch(/^https:\/\/ejemplo\.com\/[0-9a-f]{16}$/);
   });
 
-  it('rejects a missing consent with 400 without calling fetch', async () => {
-    const { env, deps, net, kv } = setup();
-    const res = await handleStart(startRequest({ host: 'ejemplo.com', turnstile: 'captcha-token' }), env, deps);
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: 'consent' });
-    expect(net.calls).toEqual([]);
-    expect(kv.writes).toBe(0);
-  });
-
   it('rejects malformed JSON and invalid hosts with 400 invalid_host', async () => {
     const { env, deps, net, kv } = setup();
-    for (const body of ['{not json', { turnstile: 'x', consent: true }, { ...validBody, host: '127.0.0.1' }]) {
+    for (const body of ['{not json', { turnstile: 'x' }, { ...validBody, host: '127.0.0.1' }]) {
       const res = await handleStart(startRequest(body), env, deps);
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: 'invalid_host' });

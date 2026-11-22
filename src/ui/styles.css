@@ -32,10 +32,6 @@ html, body { margin: 0; background: #2438e0; }
 .bx .field .go:disabled { cursor: not-allowed; }
 .bx .field .go i { width: 26px; display: block; }
 .bx .under { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; font-size: 13.5px; }
-.bx .under label { display: flex; gap: 9px; align-items: center; cursor: pointer; }
-.bx .under label i, .bx .under input[type="checkbox"] { width: 16px; height: 16px; background: var(--cream); border: 2.5px solid var(--ink); display: block; }
-.bx .under input[type="checkbox"] { appearance: none; margin: 0; flex: none; border-radius: 0; cursor: pointer; }
-.bx .under input[type="checkbox"]:checked { background: var(--ink); box-shadow: inset 0 0 0 2px var(--cream); }
 .bx .under > span { opacity: .8; }
 .bx .ts.on { margin-top: 18px; min-height: 65px; }
 .bx .err { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); padding: 10px 14px; font-size: 15px; line-height: 1.4; }

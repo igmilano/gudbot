@@ -57,10 +57,9 @@ async function mount(reports: ReportApi, api = fakeApi()) {
 
 async function scanned(reports: ReportApi) {
   const root = await mount(reports);
-  root.querySelector<HTMLInputElement>('input[name="host"]')!.value = 'ejemplo.com';
-  const consent = root.querySelector<HTMLInputElement>('input[name="consent"]')!;
-  consent.checked = true;
-  consent.dispatchEvent(new Event('change'));
+  const host = root.querySelector<HTMLInputElement>('input[name="host"]')!;
+  host.value = 'ejemplo.com';
+  host.dispatchEvent(new Event('input'));
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   await vi.waitFor(() => expect(root.querySelector('.sheet')).not.toBeNull());
   return root;
@@ -162,7 +161,7 @@ describe('opening a shared link', () => {
     expect(api.getStats).not.toHaveBeenCalled();
 
     root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(root.querySelector('input[name="consent"]')).not.toBeNull());
+    await vi.waitFor(() => expect(root.querySelector('.hang')).not.toBeNull());
     expect(location.pathname).toBe('/');
     expect(root.querySelector<HTMLInputElement>('input[name="host"]')?.value).toBe('ejemplo.com');
   });

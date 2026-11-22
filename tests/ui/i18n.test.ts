@@ -19,7 +19,7 @@ describe('STRINGS', () => {
   });
 
   it('defines the keys the home screen needs', () => {
-    for (const key of ['left', 'reset', 'countdown', 'notice_short', 'consent', 'headline', 'send', 'placeholder', 'total']) {
+    for (const key of ['left', 'reset', 'countdown', 'notice_short', 'headline', 'send', 'placeholder', 'total']) {
       expect(STRINGS).toHaveProperty(key);
     }
   });
@@ -44,12 +44,10 @@ describe('t', () => {
     expect(t('notice_short')).toBe('Revisión básica. No reemplaza una auditoría.');
     expect(t('headline')).toBe('Mandá un bot bueno antes de que lleguen los malos.');
     expect(t('send')).toBe('Mandar bot');
-    expect(t('consent')).toBe('Es mi sitio o tengo permiso para revisarlo');
     setLang('en');
     expect(t('notice_short')).toBe("Basic check. It doesn't replace an audit.");
     expect(t('headline')).toBe('Send a good bot before the bad ones show up.');
     expect(t('send')).toBe('Send bot');
-    expect(t('consent')).toBe("It's my site or I have permission to check it");
     expect(t('sub')).toBe('It looks at your site the way a bad bot would: open files, leaked keys, exposed panels. Then it tells you what it found and how to close it.');
   });
 });

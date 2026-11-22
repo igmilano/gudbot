@@ -5,7 +5,7 @@ export interface Deps {
 }
 
 type ApiError =
-  | 'invalid_host' | 'consent' | 'captcha' | 'private_host' | 'rate_ip' | 'cooldown' | 'quota'
+  | 'invalid_host' | 'captcha' | 'private_host' | 'rate_ip' | 'cooldown' | 'quota'
   | 'unreachable' | 'redirect' | 'replay' | 'token' | 'expired' | 'ip' | 'index' | 'unavailable' | 'backends' | 'url'
   | 'report';
 
