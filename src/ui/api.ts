@@ -1,4 +1,4 @@
-import type { Backends, CheckResult, StartOk, Stats } from '../shared/types';
+import type { Backends, CheckResult, StartOk, Stats, StoredReport } from '../shared/types';
 
 export interface ApiError { error: string; to?: string; retryAfterS?: number }
 export interface Api {
@@ -7,6 +7,11 @@ export interface Api {
   runBatchCall(token: string, index: number): Promise<{ results: CheckResult[] } | ApiError>;
   fetchBundle(token: string, url: string): Promise<{ text: string; hasMap: boolean } | ApiError>;
   probeBackends(token: string, backends: Backends): Promise<{ results: CheckResult[] } | ApiError>;
+}
+
+export interface ReportApi {
+  shareReport(token: string, results: CheckResult[], skippedBundles: number): Promise<{ id: string } | ApiError>;
+  getReport(id: string): Promise<StoredReport | ApiError>;
 }
 
 async function post(path: string, body: unknown): Promise<Response | ApiError> {
@@ -66,5 +71,26 @@ export const api: Api = {
 
   probeBackends(token, backends) {
     return postJson<{ results: CheckResult[] }>('/api/scan/backend', { token, backends });
+  },
+};
+
+export const reportApi: ReportApi = {
+  shareReport(token, results, skippedBundles) {
+    return postJson<{ id: string }>('/api/report', { token, results, skippedBundles });
+  },
+
+  async getReport(id) {
+    let res: Response;
+    try {
+      res = await fetch(`/api/report/${id}`);
+    } catch {
+      return { error: 'network' };
+    }
+    if (!res.ok) return readError(res);
+    try {
+      return (await res.json()) as StoredReport;
+    } catch {
+      return { error: 'unexpected' };
+    }
   },
 };

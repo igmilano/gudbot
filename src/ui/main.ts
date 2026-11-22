@@ -1,12 +1,16 @@
 import './styles.css';
 import { planBatches } from '../catalog/index';
-import type { Lang, Stats } from '../shared/types';
+import { REPORT_TTL_S } from '../shared/config';
+import { REPORT_ID } from '../shared/keys';
+import { shareableResults } from '../shared/report';
+import type { Lang, Stats, StoredReport } from '../shared/types';
 import { botSvg, letterOBotSvg } from '../shared/bot';
-import { api, type Api, type ApiError } from './api';
+import { api, reportApi, type Api, type ApiError, type ReportApi } from './api';
 import { detectLang, formatCountdown, getLang, setLang, t } from './i18n';
 import { renderHangar } from './render/hangar';
 import { batchPath, renderProgress } from './render/progress';
 import { renderReport, type ReportState } from './render/report';
+import { mountShare } from './render/share';
 import { runScan } from './scan';
 
 declare global {
@@ -31,6 +35,7 @@ const TURNSTILE_TEST_SITEKEY = '1x00000000000000000000AA';
 
 type SubmitHandler = (host: string, turnstile: string) => void;
 let submitHandler: SubmitHandler | undefined;
+let reports: ReportApi = reportApi;
 let refetchTimer: ReturnType<typeof setTimeout> | undefined;
 
 let turnstileRequired = false;
@@ -73,6 +78,7 @@ const REPORT = `
     <input class="v" name="host" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="go" type="submit"><span></span></button>
   </form>
+  <div class="aside"></div>
   <div class="report"></div>
 </div>`;
 
@@ -154,6 +160,8 @@ function errorText(error: ApiError): string {
     case 'token':
     case 'ip':
       return t('err_session');
+    case 'not_found':
+      return t('err_report_not_found', { n: Math.round(REPORT_TTL_S / 86400) });
     default:
       return t('err_default');
   }
@@ -267,24 +275,47 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   else await loadStats();
 }
 
-function showReport(root: HTMLElement, client: Api, state: ReportState, stats: Stats): void {
+// A report comes either from a scan in this tab, which can still be shared, or from a shared link.
+type ReportSource = { token: string } | { createdAt: string };
+
+function showReport(root: HTMLElement, client: Api, state: ReportState, source: ReportSource, stats?: Stats): void {
   clearTimeout(refetchTimer);
+  root.classList.add('bx');
   root.innerHTML = REPORT;
   const form = root.querySelector('form')!;
   const host = root.querySelector<HTMLInputElement>('input[name="host"]')!;
   const button = root.querySelector('.go span')!;
+  const aside = root.querySelector<HTMLElement>('.aside')!;
   const sheet = root.querySelector<HTMLElement>('.report')!;
   host.value = state.host;
+
+  let syncAside: () => void;
+  if ('token' in source) {
+    syncAside = mountShare(aside, async () => {
+      const shared = await reports.shareReport(source.token, shareableResults(state.results), state.skippedBundles);
+      return 'error' in shared ? shared : `${location.origin}/r/${shared.id}`;
+    });
+  } else {
+    const note = document.createElement('p');
+    note.className = 'saved';
+    aside.replaceChildren(note);
+    syncAside = () => {
+      const date = new Intl.DateTimeFormat(getLang(), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(source.createdAt));
+      note.textContent = t('shared_saved', { date });
+    };
+  }
 
   const syncLang = wireLang(root, () => draw());
   const draw = () => {
     syncLang();
     host.setAttribute('aria-label', t('host_label'));
     button.textContent = t('send_another');
+    syncAside();
     renderReport(sheet, state, getLang());
   };
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (sharedReportId()) history.replaceState(null, '', '/');
     void mountHome(root, client, { host: host.value.trim(), stats });
     root.querySelector<HTMLInputElement>('input[name="consent"]')?.focus();
   });
@@ -308,6 +339,7 @@ async function visit(root: HTMLElement, client: Api, requested: string, turnstil
 
   let plan: string[][] = [];
   let stats: Stats | undefined;
+  let token = '';
   let state: ReportState | undefined;
   const backHome = (error: ApiError) => void mountHome(root, client, { host: requested, consent: true, error, stats });
 
@@ -317,6 +349,7 @@ async function visit(root: HTMLElement, client: Api, requested: string, turnstil
         case 'started':
           plan = planBatches(event.stacks);
           stats = event.stats;
+          token = event.token;
           state = { host: event.host, stacks: event.stacks, server: event.server, bot: event.bot, results: [...event.headerResults], skippedBundles: 0 };
           Object.assign(progress, { host: event.host, total: event.batches + 1, bot: event.bot, path: batchPath(plan, 0) });
           draw();
@@ -330,7 +363,7 @@ async function visit(root: HTMLElement, client: Api, requested: string, turnstil
           state?.results.push(...event.results);
           break;
         case 'done':
-          if (state && stats) showReport(root, client, { ...state, skippedBundles: event.skippedBundles }, stats);
+          if (state && stats) showReport(root, client, { ...state, skippedBundles: event.skippedBundles }, { token }, stats);
           break;
         case 'error':
           backHome(event);
@@ -345,9 +378,29 @@ async function visit(root: HTMLElement, client: Api, requested: string, turnstil
   }
 }
 
-export function mountApp(root: HTMLElement, client: Api): Promise<void> {
+function sharedReportId(): string | undefined {
+  return /^\/r\/([^/]+)\/?$/.exec(location.pathname)?.[1];
+}
+
+async function openShared(root: HTMLElement, client: Api, id: string): Promise<void> {
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'noindex';
+  document.head.appendChild(robots);
+  const report: StoredReport | ApiError = REPORT_ID.test(id) ? await reports.getReport(id) : { error: 'not_found' };
+  if ('error' in report) {
+    history.replaceState(null, '', '/');
+    return mountHome(root, client, { error: report });
+  }
+  const { createdAt, ...state } = report;
+  showReport(root, client, state, { createdAt });
+}
+
+export function mountApp(root: HTMLElement, client: Api, reportClient: ReportApi = reportApi): Promise<void> {
+  reports = reportClient;
   onSubmit((host, turnstile) => void visit(root, client, host, turnstile, nextBot));
-  return mountHome(root, client);
+  const id = sharedReportId();
+  return id ? openShared(root, client, id) : mountHome(root, client);
 }
 
 export function loadTurnstile(appendScript: (script: HTMLScriptElement) => void = s => document.head.appendChild(s)): void {

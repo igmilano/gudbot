@@ -46,7 +46,7 @@ describe('runScan', () => {
     const events = await scan(api);
     expect(api.startScan).toHaveBeenCalledWith('ejemplo.com', 'ts-token');
     expect(events[0]).toEqual({
-      type: 'started', host: 'ejemplo.com', stacks: [], server: 'nginx', batches: PLAN.length, bot: 88,
+      type: 'started', token: 'tok', host: 'ejemplo.com', stacks: [], server: 'nginx', batches: PLAN.length, bot: 88,
       headerResults: [{ id: 'x-content-type', status: 'fail' }], stats: STATS,
     });
     const batches = byType(events, 'batch');

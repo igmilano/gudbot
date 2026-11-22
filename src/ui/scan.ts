@@ -5,7 +5,7 @@ import type { Api, ApiError } from './api';
 import { findBackends, findSecrets } from './secrets';
 
 export type ScanEvent =
-  | { type: 'started'; host: string; stacks: StackId[]; server: ServerId; batches: number; bot: number; headerResults: CheckResult[]; stats: Stats }
+  | { type: 'started'; token: string; host: string; stacks: StackId[]; server: ServerId; batches: number; bot: number; headerResults: CheckResult[]; stats: Stats }
   | { type: 'batch'; index: number; results: CheckResult[] }
   | { type: 'results'; results: CheckResult[] }
   | { type: 'done'; skippedBundles: number }
@@ -168,7 +168,7 @@ async function scan(host: string, turnstile: string, api: Api, within: Within, o
   const start = await within(api.startScan(host, turnstile));
   if (isError(start)) return emitError(start, on);
   const { token, stacks, server, batches, bot, headerResults, stats } = start;
-  on({ type: 'started', host: start.host, stacks, server, batches, bot, headerResults, stats });
+  on({ type: 'started', token, host: start.host, stacks, server, batches, bot, headerResults, stats });
 
   // Once a batch has answered, an expired token only cuts the scan short: what came back already makes a report.
   const plan = planBatches(stacks);

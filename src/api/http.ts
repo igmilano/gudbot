@@ -6,7 +6,8 @@ export interface Deps {
 
 type ApiError =
   | 'invalid_host' | 'consent' | 'captcha' | 'private_host' | 'rate_ip' | 'cooldown' | 'quota'
-  | 'unreachable' | 'redirect' | 'replay' | 'token' | 'expired' | 'ip' | 'index' | 'unavailable' | 'backends' | 'url';
+  | 'unreachable' | 'redirect' | 'replay' | 'token' | 'expired' | 'ip' | 'index' | 'unavailable' | 'backends' | 'url'
+  | 'report';
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(body, { status, headers });

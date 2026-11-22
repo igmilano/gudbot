@@ -92,6 +92,22 @@ export const STRINGS: Record<string, L10n> = {
   err_network: { es: 'No hay conexión. Revisá tu internet y probá de nuevo.', en: 'No connection. Check your internet and try again.' },
   err_turnstile_blocked: { es: 'No se pudo cargar la verificación anti-bots. Desactivá el bloqueador para este sitio y recargá.', en: "The anti-bot check couldn't load. Turn off your blocker for this site and reload." },
   err_default: { es: 'Algo falló de nuestro lado. Probá de nuevo en un rato.', en: 'Something failed on our side. Try again in a bit.' },
+
+  share: { es: 'Copiar enlace para compartir', en: 'Copy share link' },
+  share_lasts: { es: 'El enlace dura {n} días.', en: 'The link lasts {n} days.' },
+  share_label: { es: 'Enlace al reporte', en: 'Link to the report' },
+  share_copied: { es: 'Enlace copiado', en: 'Link copied' },
+  share_copy_manual: { es: 'No pude copiarlo. Seleccioná el enlace y copialo a mano.', en: "I couldn't copy it. Select the link and copy it yourself." },
+  share_expired: { es: 'Este reporte ya es muy viejo para compartirlo. Mandá otro bot.', en: 'This report is too old to share. Send another bot.' },
+  share_failed: { es: 'No pude guardar el reporte. Probá de nuevo en un rato.', en: "I couldn't save the report. Try again in a bit." },
+  shared_saved: {
+    es: 'Reporte guardado de una revisión del {date}. Puede estar desactualizado: mandá otro bot para ver cómo está hoy.',
+    en: 'Saved report from a check on {date}. It may be out of date: send another bot to see how things look today.',
+  },
+  err_report_not_found: {
+    es: 'Ese reporte no existe o ya venció (los enlaces duran {n} días). Podés mandar un bot nuevo.',
+    en: "That report doesn't exist or has expired (links last {n} days). You can send a new bot.",
+  },
 };
 
 const STORAGE_KEY = 'lang';

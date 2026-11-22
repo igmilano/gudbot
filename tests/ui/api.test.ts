@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Stats } from '../../src/shared/types';
-import { api } from '../../src/ui/api';
+import { api, reportApi } from '../../src/ui/api';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -80,5 +80,30 @@ describe('api', () => {
   it('passes a bundle error through', async () => {
     stubFetch(() => json({ error: 'expired' }, 401));
     expect(await api.fetchBundle('tk', 'https://ejemplo.com/a.js')).toMatchObject({ error: 'expired' });
+  });
+});
+
+describe('reportApi', () => {
+  it('posts the token and results of a share', async () => {
+    const fetchMock = stubFetch(() => json({ id: 'AbCdEfGhIjKlMnOpQrStUv' }));
+    expect(await reportApi.shareReport('tk', [{ id: 'env-file', status: 'fail' }], 1)).toEqual({ id: 'AbCdEfGhIjKlMnOpQrStUv' });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/report');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(String(init?.body))).toEqual({ token: 'tk', results: [{ id: 'env-file', status: 'fail' }], skippedBundles: 1 });
+  });
+
+  it('reads a stored report', async () => {
+    const stored = { host: 'ejemplo.com', stacks: [], server: 'nginx', bot: 1, results: [], skippedBundles: 0, createdAt: '2026-11-21T12:00:00.000Z' };
+    const fetchMock = stubFetch(() => json(stored));
+    expect(await reportApi.getReport('AbCdEfGhIjKlMnOpQrStUv')).toEqual(stored);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/report/AbCdEfGhIjKlMnOpQrStUv');
+  });
+
+  it('passes not_found and network failures through', async () => {
+    stubFetch(() => json({ error: 'not_found' }, 404));
+    expect(await reportApi.getReport('AbCdEfGhIjKlMnOpQrStUv')).toMatchObject({ error: 'not_found' });
+    stubFetch(() => { throw new TypeError('Failed to fetch'); });
+    expect(await reportApi.getReport('AbCdEfGhIjKlMnOpQrStUv')).toEqual({ error: 'network' });
   });
 });

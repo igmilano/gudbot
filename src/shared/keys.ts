@@ -10,3 +10,7 @@ export function jwtRole(jwt: string): unknown {
     return undefined;
   }
 }
+
+// Shared reports live in KV under REPORT_PREFIX + id; an id is 16 random bytes in base64url.
+export const REPORT_PREFIX = 'report:';
+export const REPORT_ID = /^[A-Za-z0-9_-]{22}$/;

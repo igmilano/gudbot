@@ -11,3 +11,6 @@ export const MAX_BACKEND_NAMES = 15;
 export const USER_AGENT = 'nxo-gudbot/1.0 (+https://nxo-gudbot.pages.dev)';
 export const HOME_LIMIT = 65536;
 export const MAX_PATH_LENGTH = 512;
+export const REPORT_TTL_S = 30 * 86400;
+// How long after its scan token expires a report can still be shared.
+export const SHARE_WINDOW_S = 3600;

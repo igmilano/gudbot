@@ -17,7 +17,10 @@ crawlers. The interface is available in Spanish and English, and the whole thing
 - Secret values are never shown or stored. Evidence is trimmed and masked. The only raw content the service
   passes back to the browser is the scanned site's home page and up to 3 scripts that page loads, so the
   browser can look for leaked keys in them; no other file of the site can be read through it.
-- There are no accounts and no scan history. Results live in the browser tab that ran the scan.
+- There are no accounts and no scan history. Results live in the browser tab that ran the scan, unless the
+  visitor clicks "Copy share link": that stores the report for 30 days under an unguessable `/r/<id>` link. A
+  shared report holds only check ids, statuses and fixed codes; evidence lines and table or collection names are
+  left out.
 - Only scan sites you own or have permission to test.
 
 ## How it works
@@ -31,6 +34,12 @@ crawlers. The interface is available in Spanish and English, and the whole thing
   `POST /api/scan/bundle` for the home page and up to 3 JavaScript bundles it loads from exactly the same host,
   then `POST /api/scan/backend` if the bundles reveal a Supabase or Firebase project.
   `GET /api/stats` returns the daily counter.
+- **Sharing a report** is `POST /api/report` with the scan token and the results, which returns `{ "id" }`, and
+  `GET /api/report/<id>`, which returns the stored report. The token is accepted until one hour
+  (`SHARE_WINDOW_S`) after it expires and only from the same IP; host, stacks, server and bot come from the
+  token, and the results must be catalog ids, statuses and AI codes only. The results themselves are assembled
+  by the browser, so a visitor can still misstate them. Repeating the share of the same scan returns the same id.
+  `/r/<id>` is the static UI (Pages serves `index.html` for unknown paths), which loads the report from the API.
 - **A stateless signed token** returned by `start` ties the calls together. It carries the host, the detected
   stacks, the client IP and the paths of the home page and its bundles, and expires after 120 seconds. There is
   no server-side session. `bundle` fetches only a path listed in the token, and each one only once.
@@ -41,8 +50,8 @@ crawlers. The interface is available in Spanish and English, and the whole thing
   never spends CPU on large bodies.
 - **The site's own security headers** (CSP, `X-Frame-Options`, HSTS and others) are set in `public/_headers`,
   which Cloudflare Pages applies to the static UI.
-- **KV** holds the per-IP hourly limit, the per-host cooldown and the daily scan counter. Nothing else is
-  stored.
+- **KV** holds the per-IP hourly limit, the per-host cooldown, the daily scan counter and shared reports
+  (`report:<id>`, expiring after 30 days). Nothing else is stored.
 
 ```
 src/
@@ -167,6 +176,8 @@ The scanner identifies itself with the `USER_AGENT` constant in `src/shared/conf
   linear time (the catalog tests enforce it), and why secret detection in bundles runs in the browser.
 - **1,000 KV writes per day.** Each admitted scan writes exactly 3 keys (IP counter, host cooldown, daily stats)
   and rejected scans write nothing. With a daily cap of 300 scans (`DAILY_LIMIT`), that is at most 900 writes.
+  Sharing a report writes one more key, at most once per scan, so a day where most scans are shared can reach
+  the limit; past it, both scans and shares answer `503`.
 - **1 KV write per second to the same key.** Every scan writes the shared `stats` key, so two scans admitted in
   the same second can make the second write fail.
 
