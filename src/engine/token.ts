@@ -10,7 +10,7 @@ export type VerifyResult = { ok: true; claims: ScanClaims; sig: string } | { ok:
 
 const encoder = new TextEncoder();
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -45,7 +45,8 @@ function isScanClaims(value: unknown): value is ScanClaims {
   return typeof exp === 'number' && typeof ip === 'string';
 }
 
-export async function verifyToken(token: string, secret: string, ip: string, nowS: number): Promise<VerifyResult> {
+// `graceS` keeps a token usable past `exp`, for calls that only need proof of a recent scan.
+export async function verifyToken(token: string, secret: string, ip: string, nowS: number, graceS = 0): Promise<VerifyResult> {
   const parts = token.split('.');
   if (parts.length !== 2) return { ok: false, error: 'token' };
   const [body, sig] = parts;
@@ -63,7 +64,7 @@ export async function verifyToken(token: string, secret: string, ip: string, now
   }
   if (!isScanClaims(claims)) return { ok: false, error: 'token' };
 
-  if (nowS > claims.exp) return { ok: false, error: 'expired' };
+  if (nowS > claims.exp + graceS) return { ok: false, error: 'expired' };
   if (claims.ip !== ip) return { ok: false, error: 'ip' };
   return { ok: true, claims, sig };
 }

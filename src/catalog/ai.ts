@@ -1,5 +1,8 @@
 import type { Check, L10n } from '../shared/types';
 
+// Every evidence code the AI checks report besides `blocks:<bots>`.
+export const AI_CODES: ReadonlySet<string> = new Set(['no_robots', 'no_rules', 'allows_all', 'blocked', 'allowed', 'present', 'absent']);
+
 const GPTBOT_UA = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot';
 const CLAUDEBOT_UA = 'Mozilla/5.0 (compatible; ClaudeBot/1.0)';
 const PERPLEXITYBOT_UA = 'Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)';

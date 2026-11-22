@@ -1,9 +1,10 @@
 import { getCheck } from '../../catalog/index';
 import { botSvg } from '../../shared/bot';
-import type { Check, CheckResult, Lang, ServerId, Severity, StackId } from '../../shared/types';
+import { AI_CODES } from '../../catalog/ai';
+import type { Check, CheckResult, Lang, ReportState, ServerId, Severity, StackId } from '../../shared/types';
 import { translate } from '../i18n';
 
-export interface ReportState { host: string; stacks: StackId[]; server: ServerId; bot: number; results: CheckResult[]; skippedBundles: number }
+export type { ReportState };
 
 interface Entry { result: CheckResult; check: Check }
 type Tr = (key: string, vars?: Record<string, string | number>) => string;
@@ -13,7 +14,6 @@ const STACK_NAMES: Record<StackId, string> = {
   laravel: 'Laravel', php: 'PHP', wordpress: 'WordPress', next: 'Next.js', vite: 'Vite', django: 'Django', fastapi: 'FastAPI',
 };
 const SERVER_NAMES: Record<ServerId, string | undefined> = { nginx: 'nginx', apache: 'Apache', caddy: 'Caddy', unknown: undefined };
-const AI_CODES = new Set(['no_robots', 'no_rules', 'allows_all', 'blocked', 'allowed', 'present', 'absent']);
 const COPY_FEEDBACK_MS = 1500;
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
