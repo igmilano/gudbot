@@ -1,0 +1,283 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getCheck } from '../../src/catalog/index';
+import type { CheckResult } from '../../src/shared/types';
+import { renderReport, type ReportState } from '../../src/ui/render/report';
+
+const state = (results: CheckResult[], extra: Partial<ReportState> = {}): ReportState => ({
+  host: 'ejemplo.com', stacks: ['laravel'], server: 'nginx', bot: 88, results, skippedBundles: 0, ...extra,
+});
+
+const render = (s: ReportState, lang: 'es' | 'en' = 'es') => {
+  const el = document.createElement('div');
+  document.body.appendChild(el);
+  renderReport(el, s, lang);
+  return el;
+};
+
+const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+});
+
+describe('renderReport summary', () => {
+  it('counts the things in sight', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'fail' },
+      { id: 'ds-store', status: 'fail' },
+      { id: 'git-head', status: 'pass' },
+    ]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. Hay 2 cosas a la vista.');
+    expect(el.querySelector('.say2 em')?.textContent).toBe('2 cosas a la vista.');
+  });
+
+  it('uses the singular for one thing', () => {
+    const el = render(state([{ id: 'env-file', status: 'fail' }]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. Hay 1 cosa a la vista.');
+  });
+
+  it('says it found nothing in sight and never claims the site is protected', () => {
+    const el = render(state([{ id: 'env-file', status: 'pass' }, { id: 'caa', status: 'fail' }]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
+    expect(el.textContent).not.toMatch(/protegid/i);
+  });
+
+  it('speaks English', () => {
+    const el = render(state([{ id: 'env-file', status: 'fail' }, { id: 'ds-store', status: 'fail' }]), 'en');
+    expect(text(el.querySelector('.say2'))).toBe("I'm back from ejemplo.com. 2 things are exposed.");
+    expect(text(render(state([{ id: 'env-file', status: 'fail' }]), 'en').querySelector('.say2')))
+      .toBe("I'm back from ejemplo.com. 1 thing is exposed.");
+    expect(text(render(state([]), 'en').querySelector('.say2'))).toBe("I'm back from ejemplo.com. I found nothing exposed.");
+  });
+
+  it('says it could not see most of the site instead of finding nothing when unverified checks reach the passed ones', () => {
+    const blocked = [
+      { id: 'env-file', status: 'unknown', reason: 'blocked' },
+      { id: 'git-head', status: 'unknown', reason: 'blocked' },
+      { id: 'ds-store', status: 'pass' },
+      { id: 'svn-entries', status: 'pass' },
+    ] satisfies CheckResult[];
+    expect(text(render(state(blocked)).querySelector('.say2'))).toBe('Volví de ejemplo.com. No pude ver la mayor parte del sitio.');
+    expect(text(render(state(blocked), 'en').querySelector('.say2'))).toBe("I'm back from ejemplo.com. I couldn't see most of the site.");
+  });
+
+  it('adds the sentence after the findings when most of the site was unverified', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'fail' },
+      { id: 'git-head', status: 'unknown', reason: 'timeout' },
+      { id: 'ds-store', status: 'unknown', reason: 'blocked' },
+      { id: 'svn-entries', status: 'pass' },
+    ]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. Hay 1 cosa a la vista. No pude ver la mayor parte del sitio.');
+    expect(el.querySelector('.say2 em')?.textContent).toBe('1 cosa a la vista.');
+  });
+
+  it('keeps the usual summary while fewer checks are unverified than passed', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'unknown', reason: 'blocked' },
+      { id: 'ds-store', status: 'pass' },
+      { id: 'svn-entries', status: 'pass' },
+    ]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
+  });
+
+  it('shows the stack, the number of checks and how they went', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'fail' },
+      { id: 'git-head', status: 'unknown', reason: 'blocked' },
+      { id: 'ds-store', status: 'pass' },
+    ]));
+    expect(el.querySelector('.who .mono')?.textContent).toBe('Laravel + nginx · 3 revisiones · 1 sin verificar · 1 bien');
+  });
+});
+
+describe('renderReport strip', () => {
+  it('has one segment per security check with a class by status', () => {
+    const el = render(state([
+      { id: 'ds-store', status: 'pass' },
+      { id: 'env-file', status: 'fail' },
+      { id: 'git-head', status: 'unknown' },
+      { id: 'caa', status: 'fail' },
+      { id: 'ai-llms-txt', status: 'info', evidence: 'absent' },
+    ]));
+    const segments = [...el.querySelectorAll('.strip > i')];
+    expect(segments).toHaveLength(4);
+    expect(segments.map(s => s.className)).toEqual(['x', 'q', '', '']);
+    expect(segments.map(s => s.getAttribute('title'))).toEqual(['env-file', 'git-head', 'ds-store', 'caa'].map(id => getCheck(id)!.name.es));
+    expect((el.querySelector('.strip') as HTMLElement).style.gridTemplateColumns).toBe('');
+  });
+});
+
+describe('renderReport findings', () => {
+  it('opens fails sorted from critical to low with the fix for the detected server', () => {
+    const el = render(state([
+      { id: 'x-content-type', status: 'fail' },
+      { id: 'ds-store', status: 'fail' },
+      { id: 'env-file', status: 'fail', evidence: 'APP_KEY=••••' },
+      { id: 'svn-entries', status: 'fail' },
+    ]));
+    const items = [...el.querySelectorAll('.item')];
+    expect(items.map(i => i.querySelector('.tag')?.textContent)).toEqual(['CRÍTICO', 'ALTO', 'MEDIO', 'BAJO']);
+    const env = items[0];
+    expect(env.querySelector('.t')?.textContent).toContain(getCheck('env-file')!.title.es);
+    expect(env.textContent).toContain(getCheck('env-file')!.why.es);
+    expect(env.textContent).toContain('APP_KEY=••••');
+    expect(env.textContent).toContain(getCheck('env-file')!.fix.generic.es);
+    expect(env.textContent).toContain('Arreglo para nginx');
+    expect(env.querySelectorAll('.code')).toHaveLength(1);
+    expect(env.querySelector('.code pre')?.textContent).toBe(getCheck('env-file')!.fix.nginx);
+  });
+
+  it('falls back to the generic fix without a snippet for the server', () => {
+    const el = render(state([{ id: 'env-file', status: 'fail' }], { server: 'unknown' }));
+    expect(el.querySelector('.item .code pre')?.textContent).toBe(getCheck('env-file')!.fix.generic.es);
+  });
+
+  it('keeps multi-line snippets intact', () => {
+    const el = render(state([{ id: 'env-file', status: 'fail' }], { server: 'caddy' }));
+    expect(el.querySelector('.item .code pre')?.textContent).toBe(getCheck('env-file')!.fix.caddy);
+  });
+
+  it('inserts evidence and subject as text, never as HTML', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'fail', evidence: '<img src=x onerror=alert(1)>' },
+      { id: 'supabase-table-readable', status: 'fail', subject: '<b>profiles</b>' },
+    ]));
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('.item b')).toBeNull();
+    expect(el.textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(el.textContent).toContain('<b>profiles</b>');
+  });
+
+  it('folds unknown and passing checks with their counts', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'unknown', reason: 'timeout' },
+      { id: 'git-head', status: 'unknown', reason: 'blocked' },
+      { id: 'ds-store', status: 'unknown' },
+      { id: 'svn-entries', status: 'pass' },
+    ]));
+    const folds = [...el.querySelectorAll('details')];
+    expect(folds).toHaveLength(2);
+    expect(folds.every(f => !f.open)).toBe(true);
+    expect(text(folds[0].querySelector('summary'))).toMatch(/^3 sin verificar/);
+    expect([...folds[0].querySelectorAll('.ia')].map(r => [...r.children].map(c => c.textContent))).toEqual([
+      [getCheck('env-file')!.name.es, 'tardó demasiado'],
+      [getCheck('git-head')!.name.es, 'bloqueado'],
+      [getCheck('ds-store')!.name.es, 'no se pudo saber'],
+    ]);
+    expect([...folds[1].querySelectorAll('.ia')].map(r => [...r.children].map(c => c.textContent)))
+      .toEqual([[getCheck('svn-entries')!.name.es]]);
+    expect(folds[0].textContent).toContain('tardó demasiado');
+    expect(folds[0].textContent).toContain('bloqueado');
+    expect(folds[0].textContent).toContain('no se pudo saber');
+    expect(text(folds[1].querySelector('summary'))).toMatch(/^1 bien/);
+    expect(folds[1].textContent).not.toContain(getCheck('svn-entries')!.title.es);
+    expect(el.querySelectorAll('.item')).toHaveLength(0);
+  });
+
+  it('keeps info-severity fails in a quiet group outside the summary', () => {
+    const el = render(state([{ id: 'security-txt', status: 'fail' }, { id: 'caa', status: 'fail' }]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
+    const fold = [...el.querySelectorAll('details')].find(d => d.querySelector('summary')?.textContent?.includes('para tener en cuenta'));
+    expect(text(fold?.querySelector('summary'))).toMatch(/^2 para tener en cuenta/);
+    expect(fold?.textContent).toContain(getCheck('security-txt')!.title.es);
+    expect(el.querySelectorAll('.tag')).toHaveLength(0);
+  });
+});
+
+describe('renderReport AI section', () => {
+  it('lists info results in the AI section, translated, without counting them above', () => {
+    const el = render(state([
+      { id: 'ai-robots', status: 'info', evidence: 'no_rules' },
+      { id: 'ai-ua-gptbot', status: 'info', evidence: 'allowed' },
+      { id: 'ai-llms-txt', status: 'info', evidence: 'absent' },
+      { id: 'ai-sitemap', status: 'info', evidence: 'mystery' },
+    ]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
+    expect(el.querySelector('.sec')?.firstChild?.textContent).toBe('Y con los bots de IA');
+    expect(el.querySelector('.sec span')?.textContent).toBe('informativo, no cuenta arriba');
+    const rows = [...el.querySelectorAll('.ia')].map(r => [...r.children].map(c => c.textContent));
+    const name = (id: string) => getCheck(id)!.name.es;
+    expect(rows).toEqual([
+      [name('ai-robots'), 'no les dice nada'],
+      [name('ai-ua-gptbot'), 'entra sin bloqueo'],
+      [name('ai-llms-txt'), 'no existe'],
+      [name('ai-sitemap'), getCheck('ai-sitemap')!.title.es],
+    ]);
+  });
+
+  it('names the blocked bots from robots.txt', () => {
+    const el = render(state([{ id: 'ai-robots', status: 'info', evidence: 'blocks:GPTBot,ClaudeBot' }]), 'en');
+    expect(el.querySelector('.ia span:last-child')?.textContent).toBe('blocks GPTBot, ClaudeBot');
+  });
+
+  it('lists an unknown AI check in the AI section, not in the security folds', () => {
+    const el = render(state([
+      { id: 'ai-llms-txt', status: 'unknown', reason: 'blocked' },
+      { id: 'env-file', status: 'pass' },
+    ]));
+    expect([...el.querySelectorAll('.ia')].map(r => [...r.children].map(c => c.textContent)))
+      .toContainEqual([getCheck('ai-llms-txt')!.name.es, 'no se pudo comprobar']);
+    expect(el.querySelectorAll('.strip > i')).toHaveLength(1);
+    expect(el.textContent).not.toContain('sin verificar');
+    expect(el.querySelector('.who .mono')?.textContent).toBe('Laravel + nginx · 1 revisión · 1 bien');
+  });
+});
+
+describe('renderReport footer and controls', () => {
+  it('ends with the bot notice', () => {
+    const el = render(state([]));
+    const bye = el.querySelector('.sheet > :last-child');
+    expect(bye?.classList.contains('bye')).toBe(true);
+    expect(bye?.textContent).toBe('Soy un bot simple: solo veo lo que se ve desde afuera. Que yo no encuentre nada no significa que tu sitio sea seguro. Si manejás pagos o datos de usuarios, sumá una auditoría de verdad.');
+    expect(render(state([]), 'en').querySelector('.bye')?.textContent).toBe("I'm a simple bot: I only see what's visible from outside. Me finding nothing doesn't mean your site is secure. If you handle payments or user data, get a real audit.");
+  });
+
+  it('says how many scripts were not checked', () => {
+    expect(render(state([], { skippedBundles: 3 })).textContent).toContain('No revisé 3 scripts de terceros o extra.');
+    expect(render(state([], { skippedBundles: 1 }), 'en').textContent).toContain("I didn't check 1 third-party or extra script.");
+    expect(render(state([])).textContent).not.toContain('No revisé');
+  });
+
+  it('re-renders in another language from the same state', () => {
+    const s = state([{ id: 'env-file', status: 'fail' }]);
+    const el = render(s);
+    renderReport(el, s, 'en');
+    expect(text(el.querySelector('.say2'))).toBe("I'm back from ejemplo.com. 1 thing is exposed.");
+    expect(el.querySelector('.item .tag')?.textContent).toBe('CRITICAL');
+    expect(el.querySelectorAll('.sheet')).toHaveLength(1);
+  });
+
+  it('copies the snippet and confirms for a moment', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const el = render(state([{ id: 'env-file', status: 'fail' }]));
+    const button = el.querySelector<HTMLButtonElement>('.item .code button')!;
+    button.click();
+    expect(writeText).toHaveBeenCalledWith(getCheck('env-file')!.fix.nginx);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(button.textContent).toBe('Copiado');
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(button.textContent).toBe('Copiar');
+    vi.useRealTimers();
+  });
+
+  it('copies the generic fix when there is no snippet', () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const el = render(state([{ id: 'env-file', status: 'fail' }], { server: 'unknown' }));
+    el.querySelector<HTMLButtonElement>('.item .code button')!.click();
+    expect(writeText).toHaveBeenCalledWith(getCheck('env-file')!.fix.generic.es);
+  });
+
+  it('says when copying fails', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => { throw new Error('denied'); }) }, configurable: true });
+    const el = render(state([{ id: 'env-file', status: 'fail' }]), 'en');
+    const button = el.querySelector<HTMLButtonElement>('.item .code button')!;
+    button.click();
+    await vi.waitFor(() => expect(button.textContent).toBe("Couldn't copy"));
+  });
+});
