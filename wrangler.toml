@@ -5,4 +5,4 @@ compatibility_date = "2026-11-01"
 [[kv_namespaces]]
 binding = "KV"
 # Replace with your own KV namespace id.
-id = "00000000000000000000000000000000"
+id = "f0b1d9420e9c4204b5b5a70d4c3d2f01"
