@@ -1,5 +1,10 @@
 html, body { margin: 0; background: #2438e0; }
 
+/* index.html's static copy, for clients without JavaScript; with it, the app replaces it before anyone sees it. */
+.static { max-width: 780px; margin: 0 auto; padding: 28px; color: #fff6df; font-family: 'Space Grotesk', sans-serif; line-height: 1.45; }
+.static a { color: #ffd23f; }
+@media (scripting: enabled) { .static { display: none; } }
+
 .bx { --blue: #2438e0; --deep: #1a2ab8; --cream: #fff6df; --ink: #10143a; --hot: #ff5436; --yel: #ffd23f;
       background: var(--blue); color: var(--cream); font-family: 'Space Grotesk', sans-serif; padding: 28px 0 40px; min-height: 100vh; box-sizing: border-box; }
 .bx * { box-sizing: border-box; }

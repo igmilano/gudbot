@@ -1,0 +1,44 @@
+# GudBot
+
+> GudBot is a free, bilingual (Spanish and English) web tool at %SITE_URL%/ that checks what a website leaves exposed to anyone on the internet, such as downloadable files, leaked keys, open admin panels, missing security headers and DNS or email misconfiguration, and explains how to close each finding. Scans need a human: every scan starts with a Cloudflare Turnstile check in a browser.
+
+What a scan checks:
+
+- Exposed files: `.env` variants, `.git`, `.svn`, `.DS_Store`, backups and SQL dumps, `.htpasswd`, AWS credentials, `docker-compose.yml`, `phpinfo`, `server-status`, directory listings.
+- Framework and CMS leftovers for Laravel, PHP, WordPress, Next.js, Vite, Django and FastAPI: debug pages, logs, admin and tool panels, source maps.
+- Open API internals: GraphQL introspection, Swagger/OpenAPI docs, Spring actuator, Go pprof, metrics.
+- The home page's HTTPS redirect and security headers (CSP, HSTS, framing, `nosniff`, `Referrer-Policy`), cookie flags, CORS, version leaks and `security.txt`.
+- DNS and email: SPF, DMARC and CAA records.
+- Keys leaked in the home page and up to 3 of its own JavaScript bundles (AWS, Stripe live, LLM providers, Google OAuth, private keys, Supabase service keys), and anonymous access to a Supabase or Firebase project named there.
+- An informative section on AI crawlers: what `robots.txt` says to GPTBot, ClaudeBot, CCBot, Google-Extended, PerplexityBot and Bytespider, whether the server turns away GPTBot, ClaudeBot and PerplexityBot, and whether `/llms.txt` and `/sitemap.xml` exist.
+
+How it treats the scanned site and its data:
+
+- It only reads: `GET` and `HEAD` requests plus DNS-over-HTTPS lookups. It never sends `POST` requests, forms or malformed input.
+- It is a basic outside-in review, not an audit or a penetration test. A clean report does not mean a site is secure.
+- Secret values are never shown or stored; evidence is trimmed and masked. There are no accounts and no scan history.
+- A report is stored only when the visitor clicks "Copy share link". It lasts 30 days under an unguessable `/r/<id>` link and holds only check ids and statuses, no evidence.
+- Only scan sites you own or are allowed to test.
+
+Limits, shared by people and agents alike:
+
+- 6 scans per IP per clock hour (UTC); IPv6 clients count per /64.
+- One scan of the same site every 120 seconds (apex and `www` count as one).
+- 300 scans per day for everyone, reset at 00:00 UTC. `GET /api/stats` returns `{"day","used","total","limit","resetsAt"}`.
+
+How an agent can use it:
+
+- To run a scan, drive a real browser: open %SITE_URL%/, type the domain, wait until the Send bot button is enabled (Turnstile has passed) and submit. Turnstile is not optional and there is no API key or captcha-free endpoint. Without a browser, ask a human to run the scan and share the report link with you.
+- To read a shared report `%SITE_URL%/r/<id>` without JavaScript, fetch `%SITE_URL%/api/report/<id>.md` (Markdown, English; add `?lang=es` for Spanish). `GET /api/report/<id>` with `Accept: text/markdown` returns the same; without it, the raw JSON. An unknown or expired id answers `404` `{"error":"not_found"}`.
+- The scan API, for browser-driving agents that need to understand failures: `POST /api/scan/start` with `{"host","turnstile"}` returns a token valid for 120 seconds, then the page calls `POST /api/scan/batch`, `/api/scan/bundle` and `/api/scan/backend` with it. Errors are JSON `{"error": "<code>"}`:
+  - `rate_ip`, `cooldown`, `quota` (`429`) and `unavailable` (`503`) carry `retryAfterS` and a matching `Retry-After` header. Wait at least that long before trying again; do not retry in a loop.
+  - `captcha` (`403`): the Turnstile token was missing, used or invalid. Each token works once; let the widget produce a new one.
+  - `invalid_host` (`400`), `private_host` (`403`), `unreachable` (`502`): fix the domain or check that the site is online.
+  - `redirect` (`409`) with `to`: the site redirects to another domain; scan `to` instead.
+  - `token`, `ip`, `expired` (`401`), `replay` (`409`), `index`, `url`, `backends` (`400`): the scan session broke or timed out; start a new scan, which counts against the limits again.
+
+## Site
+
+- [GudBot](%SITE_URL%/): the scanner itself (needs JavaScript and a browser)
+- [Shared report as Markdown](%SITE_URL%/api/report/<id>.md): the readable version of a `/r/<id>` share link
+- [Daily counter](%SITE_URL%/api/stats): scans used and left today, as JSON

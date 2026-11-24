@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readJsonObject } from '../../src/api/http';
+import { fail, noindex, readJsonObject } from '../../src/api/http';
 
 function post(body: BodyInit, headers: Record<string, string> = {}): Request {
   return new Request('https://gudbot.test/api/scan/batch', {
@@ -47,5 +47,24 @@ describe('readJsonObject', () => {
     const exact = `{"token":"${'x'.repeat(16384 - 12)}"}`;
     expect(exact.length).toBe(16384);
     expect(await readJsonObject(post(streamOf(exact)))).toEqual({ token: 'x'.repeat(16384 - 12) });
+  });
+});
+
+describe('fail', () => {
+  it('mirrors retryAfterS in a Retry-After header', async () => {
+    const res = fail(429, 'cooldown', { retryAfterS: 42 });
+    expect(res.headers.get('retry-after')).toBe('42');
+    expect(await res.json()).toEqual({ error: 'cooldown', retryAfterS: 42 });
+    expect(fail(403, 'captcha').headers.has('retry-after')).toBe(false);
+  });
+});
+
+describe('noindex', () => {
+  it('adds X-Robots-Tag and keeps status, headers and body', async () => {
+    const res = noindex(new Response('body', { status: 429, headers: { 'Retry-After': '5' } }));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    expect(res.headers.get('retry-after')).toBe('5');
+    expect(await res.text()).toBe('body');
   });
 });

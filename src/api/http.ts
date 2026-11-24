@@ -14,7 +14,14 @@ export function json(body: unknown, status = 200, headers: Record<string, string
 }
 
 export function fail(status: number, error: ApiError, extra: { to?: string; retryAfterS?: number } = {}): Response {
-  return json({ error, ...extra }, status);
+  const headers: Record<string, string> = extra.retryAfterS === undefined ? {} : { 'Retry-After': String(extra.retryAfterS) };
+  return json({ error, ...extra }, status, headers);
+}
+
+export function noindex(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set('X-Robots-Tag', 'noindex');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 export function clientIp(req: Request): string {

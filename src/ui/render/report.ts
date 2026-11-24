@@ -20,7 +20,7 @@ function add(parent: Node, ...children: (Node | string)[]): void {
 }
 
 function summary(state: ReportState, exposed: number, mostlyUnseen: boolean, tr: Tr): HTMLElement {
-  const heading = node('h2', 'say2');
+  const heading = node('h1', 'say2');
   heading.tabIndex = -1;
   add(heading, `${tr('back_from', { host: state.host })} `, node('br'));
   if (exposed === 0) {

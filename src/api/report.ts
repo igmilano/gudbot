@@ -2,10 +2,12 @@ import { toBase64Url, verifyToken } from '../engine/token';
 import { REPORT_TTL_S, SHARE_WINDOW_S, TOKEN_TTL_S } from '../shared/config';
 import { REPORT_ID, REPORT_PREFIX } from '../shared/keys';
 import { parseShareRequest } from '../shared/report';
-import type { Env, StoredReport } from '../shared/types';
+import type { Env, Lang, StoredReport } from '../shared/types';
 import { clientIp, fail, json, readJsonObject, type Deps } from './http';
+import { reportMarkdown } from './markdown';
 
 const PRIVATE = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' };
+const MD = '.md';
 
 export function newReportId(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
@@ -51,12 +53,25 @@ export async function handleShareReport(req: Request, env: Env, deps: Deps): Pro
   }
 }
 
+function markdownLang(url: URL, req: Request): Lang {
+  const asked = url.searchParams.get('lang') ?? req.headers.get('Accept-Language') ?? '';
+  return asked.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+/** JSON by default; Markdown for `<id>.md` or an `Accept: text/markdown` request, in `?lang=` or Accept-Language. */
 export async function handleReadReport(req: Request, env: Env): Promise<Response> {
-  const id = new URL(req.url).pathname.split('/').pop() ?? '';
+  const url = new URL(req.url);
+  const last = url.pathname.split('/').pop() ?? '';
+  const markdown = last.endsWith(MD) || (req.headers.get('Accept') ?? '').includes('text/markdown');
+  const id = last.endsWith(MD) ? last.slice(0, -MD.length) : last;
   if (!REPORT_ID.test(id)) return json({ error: 'not_found' }, 404, PRIVATE);
   try {
     const stored = await env.KV.get(REPORT_PREFIX + id);
     if (stored === null) return json({ error: 'not_found' }, 404, PRIVATE);
+    if (markdown) {
+      const body = reportMarkdown(JSON.parse(stored) as StoredReport, markdownLang(url, req));
+      return new Response(body, { headers: { 'Content-Type': 'text/markdown; charset=utf-8', ...PRIVATE } });
+    }
     return new Response(stored, { headers: { 'Content-Type': 'application/json', ...PRIVATE } });
   } catch {
     return json({ error: 'unavailable' }, 503, PRIVATE);

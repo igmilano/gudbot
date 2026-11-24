@@ -196,6 +196,13 @@ describe('handleStart', () => {
     expect(await res.json()).toEqual({ error: 'cooldown', retryAfterS: 120 });
   });
 
+  it('sends a Retry-After header with every limit answer', async () => {
+    const { env, deps } = setup();
+    expect((await handleStart(startRequest(validBody), env, deps)).status).toBe(200);
+    const res = await handleStart(startRequest(validBody), env, deps);
+    expect(res.headers.get('retry-after')).toBe('120');
+  });
+
   it('answers 409 with the target host when the home redirects to another site', async () => {
     const { env, deps } = setup({ routes: { 'https://ejemplo.com/': redirectTo('https://otro.com/landing') } });
     const res = await handleStart(startRequest(validBody), env, deps);

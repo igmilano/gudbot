@@ -35,7 +35,9 @@ crawlers. The interface is available in Spanish and English, and the whole thing
   then `POST /api/scan/backend` if the bundles reveal a Supabase or Firebase project.
   `GET /api/stats` returns the daily counter.
 - **Sharing a report** is `POST /api/report` with the scan token and the results, which returns `{ "id" }`, and
-  `GET /api/report/<id>`, which returns the stored report. The token is accepted until one hour
+  `GET /api/report/<id>`, which returns the stored report as JSON, or as Markdown built from the catalog texts for
+  `GET /api/report/<id>.md` or an `Accept: text/markdown` request (English, or Spanish with `?lang=es` or an
+  `Accept-Language` starting with `es`), so a client that does not run JavaScript can read a shared link. The token is accepted until one hour
   (`SHARE_WINDOW_S`) after it expires and only from the same IP; host, stacks, server and bot come from the
   token, and the results must be catalog ids, statuses and AI codes only. The results themselves are assembled
   by the browser, so a visitor can still misstate them. Repeating the share of the same scan returns the same id.
@@ -49,16 +51,17 @@ crawlers. The interface is available in Spanish and English, and the whole thing
   the home page or of one of the scripts `start` listed; the regexes over it run client-side, so the server
   never spends CPU on large bodies.
 - **The site's own security headers** (CSP, `X-Frame-Options`, HSTS and others) are set in `public/_headers`,
-  which Cloudflare Pages applies to the static UI.
+  which Cloudflare Pages applies to the static UI. Those rules do not reach Functions responses, so
+  `functions/api/_middleware.ts` marks every `/api/*` response `X-Robots-Tag: noindex`.
 - **KV** holds the per-IP hourly limit, the per-host cooldown, the daily scan counter and shared reports
   (`report:<id>`, expiring after 30 days). Nothing else is stored.
 
 ```
 src/
-  api/       request handlers behind each function (start, batch, bundle, backend, stats)
+  api/       request handlers behind each function (start, batch, bundle, backend, stats, report)
   catalog/   the checks, one file per family (exposure, config, dns, laravel, wordpress, spa, ...)
   engine/    host guard, fetcher, matcher, token, Turnstile, rate limits, DNS and AI crawler probes
-  shared/    constants (config.ts), types, key formats, bot drawing
+  shared/    constants (config.ts), types, key formats, bot drawing, UI strings, report grouping
   ui/        the browser app: scan flow, in-browser secret detection, rendering, translations
 functions/
   api/       Pages Functions routes; each file wires one handler from src/api/
@@ -154,7 +157,8 @@ You need a Cloudflare account and Wrangler logged in (`npx wrangler login`).
    npx wrangler pages secret put TOKEN_SECRET
    ```
 
-5. Put your Turnstile site key in `.env` as `VITE_TURNSTILE_SITEKEY`. It is embedded in the UI at build time; if
+5. Put your Turnstile site key in `.env` as `VITE_TURNSTILE_SITEKEY`, and your public origin as `VITE_SITE_URL`
+   (see [Search engines and AI agents](#search-engines-and-ai-agents)). It is embedded in the UI at build time; if
    it is missing, the UI falls back to Cloudflare's test key, whose tokens your real `TURNSTILE_SECRET` rejects,
    so every scan fails with a captcha error.
 
@@ -187,6 +191,39 @@ that today's bots are used up, with a countdown to the reset at 00:00 UTC. When 
 the UI asks to try again in a few seconds; nothing is retried automatically. The per-IP limit allows 6 scans
 per clock hour (UTC), so up to 12 can fit around the turn of an hour; IPv6 clients are counted per `/64`
 prefix. The per-host limit allows one scan every 120 seconds. They answer `429` with `rate_ip` and `cooldown`.
+Every answer that carries `retryAfterS` also sends it as a `Retry-After` header.
+
+## Search engines and AI agents
+
+The site is kept out of search engines until it has its own domain. Everything that needs the public origin
+(canonical link, Open Graph, JSON-LD, the links in `llms.txt`) takes it from `VITE_SITE_URL` at build time,
+which defaults to `https://nxo-gudbot.pages.dev`; `vite.config.ts` fills it in wherever `%SITE_URL%` appears
+in `index.html` and `llms.txt`. The scanner's `USER_AGENT` in `src/shared/config.ts` is separate, since the
+functions are not built by Vite.
+
+**Allowing indexing.** Delete the `X-Robots-Tag: noindex` line under `/*` in `public/_headers`. That is the
+only switch: `robots.txt` already lets crawlers in, `/r/*` keeps its own `noindex` rule there, and `/api/*`
+gets `noindex` from `functions/api/_middleware.ts`. Set `VITE_SITE_URL` to the new domain and rebuild first.
+
+Other choices:
+
+- **robots.txt** lets every crawler read the site, AI crawlers included, and only keeps them out of `/api/`
+  (except `/api/report/`, so an agent that honors robots.txt can still read a shared report). This matches
+  the advice GudBot gives other sites: do not exclude agents you want to read you. Indexing is not controlled
+  there, because a crawler that may not fetch a page never sees its `noindex`.
+- **No sitemap.xml.** There is one indexable URL, already linked as canonical; a sitemap would add nothing,
+  and while the site is `noindex` it would list a URL that asks not to be indexed.
+- **Languages.** The language is chosen in the browser at a single URL, so there is no `hreflang`: it needs
+  one URL per language. The head metadata is in English, matching what a crawler's browser renders, and the
+  static copy in `index.html` has an English part and a short Spanish part marked `lang="es"`.
+- **Static copy.** `index.html` carries a real headline and description of what GudBot checks, for crawlers,
+  agents and visitors without JavaScript. With JavaScript the copy is hidden from the first paint
+  (`@media (scripting: enabled)`) and the app replaces it, so it never flashes or shifts the layout.
+- **`/llms.txt`** follows the [llms.txt](https://llmstxt.org/) format: what GudBot checks, its limits, its
+  privacy stance, and how an agent can use it. Scans always need Turnstile in a browser; an agent without
+  one can read shared reports through the Markdown endpoint and the daily counter through `/api/stats`, and
+  every error code is listed with how to back off. `index.html` points to it with `rel="describedby"`.
+  The limits it states are checked against `src/shared/config.ts` by `tests/site.test.ts`.
 
 ## Adding a check
 

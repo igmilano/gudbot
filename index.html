@@ -1,15 +1,68 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GudBot</title>
+    <title>GudBot · Check what your site leaves exposed</title>
+    <meta name="description" content="Paste a domain and a good bot checks what your site leaves in sight of anyone: open files, leaked keys, exposed panels, missing security headers, DNS and AI-crawler rules. Then it tells you how to close each one. Free, read-only, in English and Spanish." />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <meta name="theme-color" content="#2438e0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="describedby" href="%SITE_URL%/llms.txt" type="text/markdown" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GudBot" />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:title" content="GudBot · Check what your site leaves exposed" />
+    <meta property="og:description" content="Send a good bot before the bad ones show up: open files, leaked keys, exposed panels and missing headers, with how to close each one." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="es_AR" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="GudBot · Check what your site leaves exposed" />
+    <meta name="twitter:description" content="Send a good bot before the bad ones show up: open files, leaked keys, exposed panels and missing headers, with how to close each one." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "GudBot",
+        "url": "%SITE_URL%/",
+        "description": "Checks what a website leaves exposed to anyone on the internet (open files, leaked keys, exposed panels, missing security headers, DNS and email records, AI-crawler rules) and explains how to close each finding.",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "es"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://challenges.cloudflare.com" />
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="app"></div>
+    <!-- Seen by crawlers, agents and visitors without JavaScript; the app replaces it on load. -->
+    <div id="app">
+      <main class="static">
+        <h1>GudBot: send a good bot before the bad ones show up.</h1>
+        <p>Paste a domain and GudBot looks at the site the way a bad bot would, then tells you what it found and how to close it. It is a basic outside-in check, not an audit: a clean report does not mean a site is secure.</p>
+        <h2>What it checks</h2>
+        <ul>
+          <li>Files that should not be public: <code>.env</code>, <code>.git</code>, backups and SQL dumps, logs, credentials, directory listings.</li>
+          <li>Debug pages, admin and tool panels, and API internals left open by Laravel, PHP, WordPress, Next.js, Vite, Django, FastAPI and others.</li>
+          <li>Security headers, HTTPS redirect, cookie flags, CORS and <code>security.txt</code>.</li>
+          <li>SPF, DMARC and CAA records.</li>
+          <li>API keys leaked in the home page and its own scripts.</li>
+          <li>How the site treats AI crawlers: <code>robots.txt</code>, server blocks, <code>llms.txt</code> and <code>sitemap.xml</code>.</li>
+        </ul>
+        <h2>How it works</h2>
+        <p>It only reads, with <code>GET</code> and <code>HEAD</code> requests and DNS-over-HTTPS lookups, and never shows or stores secret values. There are no accounts. Each person can send 6 bots per hour, the same site can be checked once every 120 seconds, and there are 300 bots per day for everyone. Scans need JavaScript and a short human check (Cloudflare Turnstile). Only scan sites you own or are allowed to test.</p>
+        <p>AI agents: read <a href="/llms.txt">/llms.txt</a>. A shared report at <code>/r/&lt;id&gt;</code> has a plain-text version at <code>/api/report/&lt;id&gt;.md</code>.</p>
+        <section lang="es">
+          <h2>En español</h2>
+          <p>Mandá un bot bueno antes de que lleguen los malos. GudBot revisa tu sitio como lo haría uno que busca archivos, claves y paneles abiertos, encabezados de seguridad faltantes, registros DNS y reglas para bots de IA. Te dice qué encontró y cómo cerrarlo. Solo lee, nunca muestra ni guarda secretos, y no reemplaza una auditoría.</p>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/ui/main.ts"></script>
   </body>
 </html>

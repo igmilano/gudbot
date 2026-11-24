@@ -1,0 +1,5 @@
+# Every crawler and AI agent may read this site; GudBot's own advice is not to exclude agents you want to read you.
+# Whether search engines index it is set by X-Robots-Tag in _headers, not here (see README, "Search engines").
+User-agent: *
+Allow: /api/report/
+Disallow: /api/
