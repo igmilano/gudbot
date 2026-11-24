@@ -30,6 +30,7 @@ html, body { margin: 0; background: #2438e0; }
 .bx .field .go { background: var(--yel); color: var(--ink); border-left: 3px solid var(--ink); padding: 0 22px; display: flex; align-items: center; gap: 10px; font-family: 'Pixelify Sans', monospace; font-size: 22px; font-weight: 700; }
 .bx .field .go:focus-visible { outline: 3px solid var(--ink); outline-offset: -8px; }
 .bx .field .go:disabled { cursor: not-allowed; }
+.bx .field .go.busy { cursor: progress; opacity: .7; }
 .bx .field .go i { width: 26px; display: block; }
 .bx .under { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; font-size: 13.5px; }
 .bx .under > span { opacity: .8; }

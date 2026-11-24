@@ -116,7 +116,11 @@ function showTurnstileFailure(): void {
 
 // Tokens are single-use, so every home screen gets a fresh widget.
 function renderTurnstile(): void {
-  if (turnstileFailed) return showTurnstileFailure();
+  if (turnstileFailed) {
+    showTurnstileFailure();
+    turnstileTarget?.onChange();
+    return;
+  }
   const target = turnstileTarget;
   if (!window.turnstile || !target?.box.isConnected) return;
   releaseTurnstile();
@@ -183,10 +187,11 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   let stats: Stats | null = null;
   let statsSettled = false;
   let errorAction: HTMLButtonElement | undefined;
+  let waiting = false;
 
   const updateSend = () => {
     const exhausted = stats !== null && stats.used >= stats.limit;
-    send.disabled = exhausted || host.value.trim() === '' || (turnstileRequired && !turnstileToken);
+    send.disabled = exhausted || host.value.trim() === '' || turnstileFailed;
     if (errorAction && options.error?.error === 'expired') errorAction.disabled = send.disabled;
   };
 
@@ -234,11 +239,23 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (send.disabled) return;
+    if (turnstileRequired && !turnstileToken) return setWaiting(true);
+    launch();
+  });
+
+  // A click before the Turnstile token arrives is kept and sent as soon as it does.
+  const setWaiting = (on: boolean) => {
+    waiting = on;
+    send.classList.toggle('busy', on);
+    send.setAttribute('aria-busy', String(on));
+  };
+  const launch = () => {
+    setWaiting(false);
     const token = turnstileToken;
     releaseTurnstile();
     updateSend();
     submitHandler?.(host.value.trim(), token);
-  });
+  };
 
   const showStats = (next: Stats | null) => {
     stats = next;
@@ -265,7 +282,13 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
 
   sendBot.innerHTML = botSvg(options.stats?.used ?? 0, { ink: true });
   applyTexts();
-  turnstileTarget = { box: root.querySelector<HTMLElement>('.ts')!, onChange: updateSend };
+  turnstileTarget = {
+    box: root.querySelector<HTMLElement>('.ts')!,
+    onChange: () => {
+      updateSend();
+      if (waiting && turnstileToken && !send.disabled) launch();
+    },
+  };
   renderTurnstile();
   if (options.stats) showStats(options.stats);
   else await loadStats();

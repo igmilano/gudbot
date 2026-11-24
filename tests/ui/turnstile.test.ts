@@ -62,18 +62,20 @@ afterEach(() => {
 });
 
 describe('Turnstile', () => {
-  it('renders a widget on the home screen and enables sending only with a token', async () => {
+  it('renders a widget on the home screen and holds a click until the token arrives', async () => {
     const fake = fakeTurnstile();
     window.turnstile = fake.turnstile;
     script.onload!(new Event('load'));
-    const root = await mount(fakeApi());
+    const api = fakeApi();
+    const root = await mount(api);
     expect(fake.turnstile.render).toHaveBeenCalledTimes(1);
     expect(fake.widgets[0].box).toBe(root.querySelector('.ts'));
-    expect(send(root).disabled).toBe(true);
-    fake.solve('tok-1');
     expect(send(root).disabled).toBe(false);
-    fake.widgets[0].options['expired-callback']!();
-    expect(send(root).disabled).toBe(true);
+    submit(root);
+    expect(api.startScan).not.toHaveBeenCalled();
+    expect(send(root).getAttribute('aria-busy')).toBe('true');
+    fake.solve('tok-1');
+    expect(api.startScan).toHaveBeenCalledWith('ejemplo.com', 'tok-1');
   });
 
   it('keeps the widget out of the layout until Turnstile asks the visitor to interact', async () => {
@@ -102,12 +104,10 @@ describe('Turnstile', () => {
     await vi.waitFor(() => expect(root.querySelector('.err')?.textContent).toContain('Probá de nuevo en 30 s.'));
     await vi.waitFor(() => expect(fake.turnstile.render).toHaveBeenCalledTimes(2));
     expect(fake.widgets[1].box).toBe(root.querySelector('.ts'));
-    expect(send(root).disabled).toBe(true);
     submit(root);
     expect(api.startScan).toHaveBeenCalledTimes(1);
 
     fake.solve('tok-2');
-    submit(root);
     expect(api.startScan).toHaveBeenLastCalledWith('ejemplo.com', 'tok-2');
   });
 
