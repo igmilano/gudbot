@@ -1,0 +1,72 @@
+import { AI_CODES } from '../catalog/ai';
+import { getCheck } from '../catalog/index';
+import type { Check, CheckResult, Lang, ReportState, ServerId, Severity, StackId } from './types';
+
+export interface Entry { result: CheckResult; check: Check }
+export type Tr = (key: string, vars?: Record<string, string | number>) => string;
+
+/** A report's results grouped the way every rendering of it shows them. */
+export interface Findings {
+  security: Entry[];
+  exposed: Entry[];
+  notes: Entry[];
+  unknown: Entry[];
+  passed: Entry[];
+  ai: Entry[];
+  // Replaces "nothing exposed" so a heavily blocked site never reads as a clean one.
+  mostlyUnseen: boolean;
+}
+
+const SEVERITY_ORDER: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
+const STACK_NAMES: Record<StackId, string> = {
+  laravel: 'Laravel', php: 'PHP', wordpress: 'WordPress', next: 'Next.js', vite: 'Vite', django: 'Django', fastapi: 'FastAPI',
+};
+export const SERVER_NAMES: Record<ServerId, string | undefined> = { nginx: 'nginx', apache: 'Apache', caddy: 'Caddy', unknown: undefined };
+
+function bySeverity(a: Entry, b: Entry): number {
+  return SEVERITY_ORDER.indexOf(a.check.severity) - SEVERITY_ORDER.indexOf(b.check.severity);
+}
+
+export function classify(results: CheckResult[]): Findings {
+  const entries = results.flatMap((result): Entry[] => {
+    const check = getCheck(result.id);
+    return check ? [{ result, check }] : [];
+  });
+  const security = entries.filter(e => e.check.section === 'security' && e.result.status !== 'info');
+  const ai = entries.filter(e => e.check.section === 'ai' && (e.result.status === 'info' || e.result.status === 'unknown'));
+  const isFail = (e: Entry) => e.result.status === 'fail';
+  const exposed = security.filter(e => isFail(e) && e.check.severity !== 'info').sort(bySeverity);
+  const notes = security.filter(e => isFail(e) && e.check.severity === 'info');
+  const unknown = security.filter(e => e.result.status === 'unknown');
+  const passed = security.filter(e => e.result.status === 'pass');
+  const mostlyUnseen = unknown.length > 0 && unknown.length >= passed.length;
+  return { security, exposed, notes, unknown, passed, ai, mostlyUnseen };
+}
+
+export function withSubject(text: string, entry: Entry): string {
+  return entry.result.subject ? `${text} (${entry.result.subject})` : text;
+}
+
+export function metaLine(state: ReportState, findings: Findings, tr: Tr): string {
+  const { security, unknown, passed } = findings;
+  const detected = [...state.stacks.map(s => STACK_NAMES[s]), SERVER_NAMES[state.server]].filter(Boolean).join(' + ');
+  return [
+    detected,
+    security.length === 1 ? tr('checks_one') : tr('checks', { n: security.length }),
+    unknown.length > 0 ? tr('unverified', { n: unknown.length }) : '',
+    passed.length > 0 ? tr('fine', { n: passed.length }) : '',
+  ].filter(Boolean).join(' · ');
+}
+
+export function reasonText(result: CheckResult, tr: Tr): string {
+  if (result.reason === 'timeout') return tr('reason_timeout');
+  if (result.reason === 'blocked') return tr('reason_blocked');
+  return tr('reason_unclear');
+}
+
+export function aiText(entry: Entry, lang: Lang, tr: Tr): string {
+  if (entry.result.status === 'unknown') return tr('ai_unknown');
+  const code = entry.result.evidence ?? '';
+  if (code.startsWith('blocks:')) return tr('ai_blocks', { bots: code.slice('blocks:'.length).split(',').join(', ') });
+  return AI_CODES.has(code) ? tr(`ai_${code}`) : entry.check.title[lang];
+}
