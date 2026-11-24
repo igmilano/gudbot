@@ -184,8 +184,8 @@ The scanner identifies itself with the `USER_AGENT` constant in `src/shared/conf
 When the daily cap is reached, `start` answers `429` with `{"error":"quota","retryAfterS":...}` and the UI says
 that today's bots are used up, with a countdown to the reset at 00:00 UTC. When KV fails to read or write
 (including the per-key limit above), `start` answers `503` with `{"error":"unavailable","retryAfterS":3}` and
-the UI asks to try again in a few seconds; nothing is retried automatically. The per-IP limit allows 3 scans
-per clock hour (UTC), so up to 6 can fit around the turn of an hour; IPv6 clients are counted per `/64`
+the UI asks to try again in a few seconds; nothing is retried automatically. The per-IP limit allows 6 scans
+per clock hour (UTC), so up to 12 can fit around the turn of an hour; IPv6 clients are counted per `/64`
 prefix. The per-host limit allows one scan every 120 seconds. They answer `429` with `rate_ip` and `cooldown`.
 
 ## Adding a check

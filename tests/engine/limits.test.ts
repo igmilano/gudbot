@@ -54,9 +54,9 @@ describe('admit', () => {
     expect(r.ok).toBe(true);
   });
 
-  it('rejects the fourth scan from the same ip in the hour with rate_ip', async () => {
+  it('rejects the seventh scan from the same ip in the hour with rate_ip', async () => {
     const kv = memoryKv();
-    for (let i = 0; i < 3; i++) expect((await admit(kv, '1.2.3.4', `h${i}.com`, NOW)).ok).toBe(true);
+    for (let i = 0; i < 6; i++) expect((await admit(kv, '1.2.3.4', `h${i}.com`, NOW)).ok).toBe(true);
     kv.writes = 0;
     const r = await admit(kv, '1.2.3.4', 'h10.com', NOW);
     expect(r).toEqual({ ok: false, error: 'rate_ip', retryAfterS: 30 * 60 });
@@ -93,10 +93,10 @@ describe('admit', () => {
 
   it('counts every IPv6 address of one /64 against the same hourly limit', async () => {
     const kv = memoryKv();
-    for (let i = 0; i < 3; i++) expect((await admit(kv, `2001:db8:abcd:12::${i + 1}`, `h${i}.com`, NOW)).ok).toBe(true);
+    for (let i = 0; i < 6; i++) expect((await admit(kv, `2001:db8:abcd:12::${i + 1}`, `h${i}.com`, NOW)).ok).toBe(true);
     expect(await admit(kv, '2001:0db8:abcd:0012:ffff:1:2:3', 'h10.com', NOW)).toMatchObject({ ok: false, error: 'rate_ip' });
     expect((await admit(kv, '2001:db8:abcd:13::1', 'h11.com', NOW)).ok).toBe(true);
-    expect(kv.store.get('ip:2001:db8:abcd:12::/64:2026-11-21T15')).toBe('3');
+    expect(kv.store.get('ip:2001:db8:abcd:12::/64:2026-11-21T15')).toBe('6');
   });
 
   it('keys IPv4 and unparseable addresses as they are', async () => {
