@@ -33,12 +33,23 @@ function parseStoredStats(raw: string | null): { day: string; used: number; tota
   return null;
 }
 
-export async function readStats(kv: KVLike, nowMs: number): Promise<Stats> {
+/** Scans a day starts with already counted as used: a number or a "min-max" range, picked per day. */
+export function dailyHeadStart(setting: string | undefined, day: string): number {
+  const range = /^(\d{1,3})(?:-(\d{1,3}))?$/.exec(setting?.trim() ?? '');
+  if (!range) return 0;
+  const min = Number(range[1]);
+  const span = Math.max(0, Number(range[2] ?? min) - min) + 1;
+  let hash = 0;
+  for (const char of day) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return Math.min(min + (hash % span), DAILY_LIMIT);
+}
+
+export async function readStats(kv: KVLike, nowMs: number, headStart?: string): Promise<Stats> {
   const day = new Date(nowMs).toISOString().slice(0, 10);
   const stored = parseStoredStats(await kv.get(STATS_KEY));
   return {
     day,
-    used: stored?.day === day ? stored.used : 0,
+    used: stored?.day === day ? stored.used : dailyHeadStart(headStart, day),
     total: stored?.total ?? 0,
     limit: DAILY_LIMIT,
     resetsAt: new Date(nextUtcMidnight(nowMs)).toISOString(),
@@ -51,7 +62,7 @@ function clientKey(ip: string): string {
   return groups ? `${groups.slice(0, 4).map(g => g.toString(16)).join(':')}::/64` : ip;
 }
 
-export async function admit(kv: KVLike, ip: string, host: string, nowMs: number): Promise<Admission> {
+export async function admit(kv: KVLike, ip: string, host: string, nowMs: number, headStart?: string): Promise<Admission> {
   try {
     const ipKey = `ip:${clientKey(ip)}:${new Date(nowMs).toISOString().slice(0, 13)}`;
     const ipCount = Number(await kv.get(ipKey)) || 0;
@@ -64,7 +75,7 @@ export async function admit(kv: KVLike, ip: string, host: string, nowMs: number)
     if (cooldownUntilS * 1000 > nowMs)
       return { ok: false, error: 'cooldown', retryAfterS: secondsUntil(cooldownUntilS * 1000, nowMs) };
 
-    const stats = await readStats(kv, nowMs);
+    const stats = await readStats(kv, nowMs, headStart);
     if (stats.used >= DAILY_LIMIT)
       return { ok: false, error: 'quota', retryAfterS: secondsUntil(Date.parse(stats.resetsAt), nowMs) };
 

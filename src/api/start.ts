@@ -120,7 +120,7 @@ export async function handleStart(req: Request, env: Env, deps: Deps): Promise<R
   }
 
   // Apex and www share one cooldown because a scan of either may end up on the other after a redirect.
-  const admission = await admit(env.KV, ip, stripWww(host), deps.now());
+  const admission = await admit(env.KV, ip, stripWww(host), deps.now(), env.DAILY_HEAD_START);
   if (!admission.ok) {
     const status = admission.error === 'unavailable' ? 503 : 429;
     return fail(status, admission.error, { retryAfterS: admission.retryAfterS });

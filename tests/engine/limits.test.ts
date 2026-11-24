@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { admit, readStats } from '../../src/engine/limits';
+import { admit, dailyHeadStart, readStats } from '../../src/engine/limits';
 import { COOLDOWN_S, DAILY_LIMIT } from '../../src/shared/config';
 import { memoryKv } from '../helpers/kv';
 
@@ -145,5 +145,27 @@ describe('readStats', () => {
     const kv = memoryKv();
     const justBeforeMidnight = Date.UTC(2026, 11, 31, 23, 59, 59);
     expect((await readStats(kv, justBeforeMidnight)).resetsAt).toBe('2027-01-01T00:00:00.000Z');
+  });
+});
+
+describe('daily head start', () => {
+  it('starts a new day with the configured scans already used', async () => {
+    const kv = memoryKv();
+    expect((await readStats(kv, NOW, '25')).used).toBe(25);
+    const r = await admit(kv, '1.2.3.4', 'ejemplo.com', NOW, '25');
+    expect(r).toMatchObject({ ok: true, bot: 25, stats: { used: 26, total: 1 } });
+    expect((await readStats(kv, NOW, '25')).used).toBe(26);
+  });
+
+  it('picks a stable value inside a range for each day', () => {
+    const picks = ['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25'].map(day => dailyHeadStart('20-30', day));
+    for (const pick of picks) expect(pick).toBeGreaterThanOrEqual(20), expect(pick).toBeLessThanOrEqual(30);
+    expect(new Set(picks).size).toBeGreaterThan(1);
+    expect(dailyHeadStart('20-30', '2026-11-21')).toBe(picks[0]);
+  });
+
+  it('ignores a missing or malformed setting and never exceeds the daily limit', () => {
+    for (const setting of [undefined, '', 'abc', '-5', '20-']) expect(dailyHeadStart(setting, '2026-11-21')).toBe(0);
+    expect(dailyHeadStart('999', '2026-11-21')).toBe(DAILY_LIMIT);
   });
 });
