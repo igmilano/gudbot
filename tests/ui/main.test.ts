@@ -130,15 +130,14 @@ describe('scan flow', () => {
     expect([api.startScan, api.runBatchCall, api.fetchBundle, api.getStats].map(f => vi.mocked(f).mock.calls.length)).toEqual(calls);
   });
 
-  it('goes back home with the host filled in to send another bot', async () => {
-    const root = await mount(fakeApi());
+  it('sends another bot to the host typed on the report', async () => {
+    const api = fakeApi();
+    const root = await mount(api);
     submit(root);
     await vi.waitFor(() => expect(root.querySelector('.sheet')).not.toBeNull());
     root.querySelector<HTMLInputElement>('.field.compact input')!.value = 'otro.com';
     root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(root.querySelector('h1')).not.toBeNull();
-    expect(root.querySelector<HTMLInputElement>('input[name="host"]')?.value).toBe('otro.com');
-    expect(root.querySelector('.hang .h b')?.textContent).toBe('Quedan 211 bots por hoy');
+    await vi.waitFor(() => expect(api.startScan).toHaveBeenLastCalledWith('otro.com', ''));
   });
 
   it('shows a start error under the form and keeps the form usable', async () => {

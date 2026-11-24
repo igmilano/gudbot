@@ -170,7 +170,7 @@ function errorText(error: ApiError): string {
   }
 }
 
-export interface HomeOptions { host?: string; error?: ApiError; stats?: Stats }
+export interface HomeOptions { host?: string; error?: ApiError; stats?: Stats; submit?: boolean }
 
 export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>, options: HomeOptions = {}): Promise<void> {
   clearTimeout(refetchTimer);
@@ -292,6 +292,7 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   renderTurnstile();
   if (options.stats) showStats(options.stats);
   else await loadStats();
+  if (options.submit) form.requestSubmit();
 }
 
 // A report comes either from a scan in this tab, which can still be shared, or from a shared link.
@@ -335,7 +336,7 @@ function showReport(root: HTMLElement, client: Api, state: ReportState, source: 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (sharedReportId()) history.replaceState(null, '', '/');
-    void mountHome(root, client, { host: host.value.trim(), stats });
+    void mountHome(root, client, { host: host.value.trim(), stats, submit: true });
     root.querySelector<HTMLInputElement>('input[name="host"]')?.focus();
   });
 
