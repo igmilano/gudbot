@@ -53,7 +53,7 @@ crawlers. The interface is available in Spanish and English, and the whole thing
 - **The site's own security headers** (CSP, `X-Frame-Options`, HSTS and others) are set in `public/_headers`,
   which Cloudflare Pages applies to the static UI. Those rules do not reach Functions responses, so
   `functions/api/_middleware.ts` marks every `/api/*` response `X-Robots-Tag: noindex`.
-- **KV** holds the per-IP hourly limit, the per-host cooldown, the daily scan counter and shared reports
+- **KV** holds the per-IP limits, the per-host cooldown, the daily scan counter and shared reports
   (`report:<id>`, expiring after 30 days). Nothing else is stored.
 
 ```
@@ -188,9 +188,9 @@ The scanner identifies itself with the `USER_AGENT` constant in `src/shared/conf
 When the daily cap is reached, `start` answers `429` with `{"error":"quota","retryAfterS":...}` and the UI says
 that today's bots are used up, with a countdown to the reset at 00:00 UTC. When KV fails to read or write
 (including the per-key limit above), `start` answers `503` with `{"error":"unavailable","retryAfterS":3}` and
-the UI asks to try again in a few seconds; nothing is retried automatically. The per-IP limit allows 6 scans
-per clock hour (UTC), so up to 12 can fit around the turn of an hour; IPv6 clients are counted per `/64`
-prefix. The per-host limit allows one scan every 120 seconds. They answer `429` with `rate_ip` and `cooldown`.
+the UI asks to try again in a few seconds; nothing is retried automatically. The per-IP limit uses rolling windows
+(`IP_LIMITS` in `src/shared/config.ts`): 6 scans in 10 minutes, 12 in 30 minutes and 20 in an hour, kept as one
+KV value per IP so a scan still costs a single write for it; IPv6 clients are counted per `/64` prefix. The per-host limit allows one scan every 120 seconds. They answer `429` with `rate_ip` and `cooldown`.
 Every answer that carries `retryAfterS` also sends it as a `Retry-After` header.
 
 ## Search engines and AI agents

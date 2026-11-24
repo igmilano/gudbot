@@ -1,4 +1,4 @@
-import { COOLDOWN_S, DAILY_LIMIT, IP_LIMIT_PER_HOUR } from '../shared/config';
+import { COOLDOWN_S, DAILY_LIMIT, IP_LIMITS } from '../shared/config';
 import type { Stats } from '../shared/types';
 import { parseIpv6 } from './guard';
 
@@ -12,7 +12,6 @@ export type Admission =
   | { ok: false; error: 'rate_ip' | 'cooldown' | 'quota' | 'unavailable'; retryAfterS?: number };
 
 const STATS_KEY = 'stats';
-const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 // KV takes one write per second per key, so a busy second can refuse the stats put; a retry soon after works.
 const KV_RETRY_S = 3;
@@ -62,12 +61,33 @@ function clientKey(ip: string): string {
   return groups ? `${groups.slice(0, 4).map(g => g.toString(16)).join(':')}::/64` : ip;
 }
 
+const IP_KEEP_S = Math.max(...IP_LIMITS.map(limit => limit.windowS));
+
+function parseStamps(raw: string | null, nowS: number): number[] {
+  try {
+    const parsed = JSON.parse(raw ?? '[]');
+    if (Array.isArray(parsed)) return parsed.filter((s): s is number => Number.isFinite(s) && s > nowS - IP_KEEP_S).sort((a, b) => a - b);
+  } catch {}
+  return [];
+}
+
+/** Seconds until every window has room again, or 0 when the IP may scan now. */
+function ipWait(stamps: number[], nowS: number): number {
+  let wait = 0;
+  for (const { windowS, max } of IP_LIMITS) {
+    const inWindow = stamps.filter(s => s > nowS - windowS);
+    if (inWindow.length >= max) wait = Math.max(wait, inWindow[inWindow.length - max] + windowS - nowS);
+  }
+  return wait;
+}
+
 export async function admit(kv: KVLike, ip: string, host: string, nowMs: number, headStart?: string): Promise<Admission> {
   try {
-    const ipKey = `ip:${clientKey(ip)}:${new Date(nowMs).toISOString().slice(0, 13)}`;
-    const ipCount = Number(await kv.get(ipKey)) || 0;
-    if (ipCount >= IP_LIMIT_PER_HOUR)
-      return { ok: false, error: 'rate_ip', retryAfterS: secondsUntil(Math.floor(nowMs / HOUR_MS) * HOUR_MS + HOUR_MS, nowMs) };
+    const nowS = Math.floor(nowMs / 1000);
+    const ipKey = `ip:${clientKey(ip)}`;
+    const stamps = parseStamps(await kv.get(ipKey), nowS);
+    const wait = ipWait(stamps, nowS);
+    if (wait > 0) return { ok: false, error: 'rate_ip', retryAfterS: Math.max(1, wait) };
 
     const cooldownKey = `cd:${host}`;
     // KV expiry is lazy, so the stored expiry decides whether the cooldown is still active.
@@ -82,7 +102,7 @@ export async function admit(kv: KVLike, ip: string, host: string, nowMs: number,
     const next: Stats = { ...stats, used: stats.used + 1, total: stats.total + 1 };
     // Stats goes first: once the daily KV write limit is hit, the first put fails and nothing lands.
     await kv.put(STATS_KEY, JSON.stringify({ day: next.day, used: next.used, total: next.total }));
-    await kv.put(ipKey, String(ipCount + 1), { expirationTtl: 3600 });
+    await kv.put(ipKey, JSON.stringify([...stamps, nowS]), { expirationTtl: IP_KEEP_S });
     await kv.put(cooldownKey, String(Math.ceil(nowMs / 1000) + COOLDOWN_S), { expirationTtl: COOLDOWN_S });
     return { ok: true, bot: stats.used, stats: next };
   } catch {

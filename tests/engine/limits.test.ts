@@ -14,7 +14,7 @@ describe('admit', () => {
     expect(r.bot).toBe(0);
     expect(kv.writes).toBe(3);
     expect(r.stats).toMatchObject({ day: '2026-11-21', used: 1, total: 1, limit: DAILY_LIMIT });
-    expect(kv.ttls.get('ip:1.2.3.4:2026-11-21T15')).toBe(3600);
+    expect(kv.ttls.get('ip:1.2.3.4')).toBe(3600);
     expect(kv.ttls.get('cd:ejemplo.com')).toBe(COOLDOWN_S);
     expect(kv.ttls.has('stats')).toBe(true);
     expect(kv.ttls.get('stats')).toBeUndefined();
@@ -54,20 +54,33 @@ describe('admit', () => {
     expect(r.ok).toBe(true);
   });
 
-  it('rejects the seventh scan from the same ip in the hour with rate_ip', async () => {
+  const MIN = 60_000;
+  const scanAt = (kv: ReturnType<typeof memoryKv>, i: number, at: number) => admit(kv, '1.2.3.4', `h${i}.com`, at);
+
+  it('rejects the seventh scan within 10 minutes until the oldest one leaves the window', async () => {
     const kv = memoryKv();
-    for (let i = 0; i < 6; i++) expect((await admit(kv, '1.2.3.4', `h${i}.com`, NOW)).ok).toBe(true);
+    for (let i = 0; i < 6; i++) expect((await scanAt(kv, i, NOW + i * MIN)).ok).toBe(true);
     kv.writes = 0;
-    const r = await admit(kv, '1.2.3.4', 'h10.com', NOW);
-    expect(r).toEqual({ ok: false, error: 'rate_ip', retryAfterS: 30 * 60 });
+    expect(await scanAt(kv, 6, NOW + 6 * MIN)).toEqual({ ok: false, error: 'rate_ip', retryAfterS: 4 * 60 });
     expect(kv.writes).toBe(0);
+    expect((await scanAt(kv, 6, NOW + 10 * MIN + 1000)).ok).toBe(true);
   });
 
-  it('does not count scans from the previous hour against the ip limit', async () => {
+  it('caps an ip at 12 scans in 30 minutes and 20 in an hour', async () => {
     const kv = memoryKv();
-    for (let i = 0; i < 10; i++) await admit(kv, '1.2.3.4', `h${i}.com`, NOW);
-    const r = await admit(kv, '1.2.3.4', 'h10.com', NOW + 60 * 60 * 1000);
-    expect(r.ok).toBe(true);
+    let i = 0;
+    for (const at of [0, 1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16]) expect((await scanAt(kv, i++, NOW + at * MIN)).ok).toBe(true);
+    expect(await scanAt(kv, i, NOW + 17 * MIN)).toEqual({ ok: false, error: 'rate_ip', retryAfterS: 13 * 60 });
+    for (const at of [31, 32, 33, 34, 35, 36, 42, 43]) expect((await scanAt(kv, i++, NOW + at * MIN)).ok).toBe(true);
+    expect(await scanAt(kv, i, NOW + 50 * MIN)).toEqual({ ok: false, error: 'rate_ip', retryAfterS: 10 * 60 });
+    expect((await scanAt(kv, i, NOW + 60 * MIN + 1000)).ok).toBe(true);
+  });
+
+  it('ignores a corrupt ip value instead of blocking the ip', async () => {
+    const kv = memoryKv();
+    kv.store.set('ip:1.2.3.4', 'not json');
+    expect((await admit(kv, '1.2.3.4', 'ejemplo.com', NOW)).ok).toBe(true);
+    expect(JSON.parse(kv.store.get('ip:1.2.3.4')!)).toEqual([NOW / 1000]);
   });
 
   it('rejects with quota when the daily limit is used up', async () => {
@@ -91,20 +104,20 @@ describe('admit', () => {
     expect(await admit(kv, '1.2.3.4', 'ejemplo.com', NOW)).toEqual({ ok: false, error: 'unavailable', retryAfterS: 3 });
   });
 
-  it('counts every IPv6 address of one /64 against the same hourly limit', async () => {
+  it('counts every IPv6 address of one /64 against the same ip limits', async () => {
     const kv = memoryKv();
     for (let i = 0; i < 6; i++) expect((await admit(kv, `2001:db8:abcd:12::${i + 1}`, `h${i}.com`, NOW)).ok).toBe(true);
     expect(await admit(kv, '2001:0db8:abcd:0012:ffff:1:2:3', 'h10.com', NOW)).toMatchObject({ ok: false, error: 'rate_ip' });
     expect((await admit(kv, '2001:db8:abcd:13::1', 'h11.com', NOW)).ok).toBe(true);
-    expect(kv.store.get('ip:2001:db8:abcd:12::/64:2026-11-21T15')).toBe('6');
+    expect(JSON.parse(kv.store.get('ip:2001:db8:abcd:12::/64')!)).toHaveLength(6);
   });
 
   it('keys IPv4 and unparseable addresses as they are', async () => {
     const kv = memoryKv();
     await admit(kv, '1.2.3.4', 'a.com', NOW);
     await admit(kv, 'unknown', 'b.com', NOW);
-    expect(kv.store.has('ip:1.2.3.4:2026-11-21T15')).toBe(true);
-    expect(kv.store.has('ip:unknown:2026-11-21T15')).toBe(true);
+    expect(kv.store.has('ip:1.2.3.4')).toBe(true);
+    expect(kv.store.has('ip:unknown')).toBe(true);
   });
 
   it('uses the slot index before incrementing as the bot number', async () => {

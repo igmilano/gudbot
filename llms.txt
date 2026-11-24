@@ -22,7 +22,7 @@ How it treats the scanned site and its data:
 
 Limits, shared by people and agents alike:
 
-- 6 scans per IP per clock hour (UTC); IPv6 clients count per /64.
+- Per IP, over rolling windows: at most 6 scans in 10 minutes, 12 in 30 minutes and 20 in an hour; IPv6 clients count per /64.
 - One scan of the same site every 120 seconds (apex and `www` count as one).
 - 300 scans per day for everyone, reset at 00:00 UTC. `GET /api/stats` returns `{"day","used","total","limit","resetsAt"}`.
 
