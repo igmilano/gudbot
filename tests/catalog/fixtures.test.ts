@@ -255,6 +255,19 @@ describe('page checks', () => {
     for (const body of ['<form action="https://pay.example.com/">', '<form action="/login">', '<a href="http://old.example.com/">old</a>'])
       expect(result('form-over-http', body).status, body).toBe('pass');
   });
+
+  it('spots a script from a hijacked CDN, however its address is written', () => {
+    for (const [body, host] of [
+      ['<script src="https://cdn.polyfill.io/v3/polyfill.min.js"></script>', 'cdn.polyfill.io'],
+      ["<SCRIPT defer SRC='//cdn.bootcdn.net/ajax/libs/jquery.js'>", 'cdn.bootcdn.net'],
+      ['<script src=http://staticfile.org/x.js>', 'staticfile.org'],
+    ]) expect(result('hijacked-cdn', body), body).toEqual({ id: 'hijacked-cdn', status: 'fail', evidence: host });
+    for (const body of [
+      '<script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js"></script>',
+      '<script src="https://polyfill.io.example.com/x.js"></script>',
+      '<a href="https://polyfill.io/">polyfill.io</a>',
+    ]) expect(result('hijacked-cdn', body).status, body).toBe('pass');
+  });
 });
 
 describe('version-leak', () => {

@@ -129,6 +129,7 @@ export const VULNERABLE: Record<string, Route> = {
     },
     body: '<!doctype html><html><head><title>Vulnerable shop</title>'
       + '<script type="module" src="/@vite/client"></script>'
+      + '<script src="https://cdn.polyfill.io/v3/polyfill.min.js"></script>'
       + '</head><body><h1>Welcome</h1><form method="post" action="http://shop.test/login"><input name="user"></form></body></html>',
   },
   '/.env': { headers: TEXT, body: 'DB_PASSWORD=hunter2\nAPP_NAME=Shop\nAPP_ENV=production\n' },
@@ -193,6 +194,7 @@ export const SAFE: Record<string, Route> = {
     },
     body: '<!doctype html><html><head><title>Safe shop</title>'
       + '<script type="module" src="/assets/index-4f2a.js"></script>'
+      + '<script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js"></script>'
       + '</head><body><h1>Welcome</h1><form method="post" action="https://shop.test/login"><input name="user"></form><p>Never publish with /@vite/client in your page.</p></body></html>',
   },
   '/.well-known/security.txt': { headers: TEXT, body: 'Contact: mailto:security@example.com\nExpires: 2030-01-01T00:00:00.000Z\n' },
