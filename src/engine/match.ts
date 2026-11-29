@@ -70,6 +70,7 @@ function applyMatcher(match: Match, got: Fetched, statuses: number[] | undefined
   if (match.bodyRegex) {
     const found = new RegExp(match.bodyRegex, 'm').exec(got.body);
     if (!found) return { matched: false };
+    if (match.evidenceGroup) return { matched: true, evidence: found[1]?.slice(0, EVIDENCE_MAX) };
     const start = found.index + (/^[\r\n]*/.exec(found[0])?.[0].length ?? 0);
     const lineStart = start === 0 ? 0 : got.body.lastIndexOf('\n', start - 1) + 1;
     return { matched: true, evidence: maskEvidence(got.body.slice(lineStart)) };

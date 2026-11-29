@@ -18,6 +18,7 @@ export interface Match {
   header?: HeaderMatch | HeaderMatch[];    // all must hold
   anyHeader?: HeaderMatch[];               // at least one must hold
   noEvidence?: boolean;                    // for matches whose line cannot be masked, such as binary files
+  evidenceGroup?: boolean;                 // bodyRegex's first capture group is the evidence, unmasked: it must hold no secret
 }
 export type HostTrait = 'platform-subdomain' | 'hsts-preloaded';
 export interface Check {

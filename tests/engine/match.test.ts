@@ -124,6 +124,17 @@ describe('evaluate', () => {
   });
 });
 
+describe('evaluate with a capture group as evidence', () => {
+  const page: Check = { ...hsts, match: { failWhen: 'match', bodyRegex: '<form action="http://([a-z.]+)', evidenceGroup: true } };
+
+  it('reports only the captured text, unmasked', () =>
+    expect(evaluate(page, res(200, '<p>x</p>\n<form action="http://shop.example/pay?k=v">'), ctx))
+      .toEqual({ id: 'hsts', status: 'fail', evidence: 'shop.example' }));
+
+  it('passes when the pattern is absent', () =>
+    expect(evaluate(page, res(200, '<form action="https://shop.example/">'), ctx)).toEqual({ id: 'hsts', status: 'pass' }));
+});
+
 describe('evaluate with several headers', () => {
   const headerCheck = (match: Check['match']): Check => ({ ...hsts, id: 'h', match });
   const withHeaders = (pairs: [string, string][]): Fetched => ({ status: 200, headers: new Headers(pairs), body: '', hash: '' });
