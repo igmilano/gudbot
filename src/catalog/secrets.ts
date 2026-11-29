@@ -66,6 +66,36 @@ export const secretsChecks: Check[] = [
         en: 'Change that database password right now. Then remove the URL from the browser code: the browser talks to your server, and only the server talks to the database.',
       },
     }),
+  bundleCheck('secret-github', { es: 'Token de GitHub en el código', en: 'GitHub token in the code' }, 'critical',
+    { es: 'Hay un token de GitHub en el frontend', en: 'A GitHub token is in the frontend' },
+    {
+      es: 'Con ese token alguien puede entrar a tus repositorios: leer código privado, subir cambios o tocar tus GitHub Actions.',
+      en: 'With that token anyone can get into your repositories: read private code, push changes or tamper with your GitHub Actions.',
+    }),
+  bundleCheck('secret-slack', { es: 'Token de Slack en el código', en: 'Slack token in the code' }, 'critical',
+    { es: 'Hay un token de Slack en el frontend', en: 'A Slack token is in the frontend' },
+    {
+      es: 'Con ese token alguien puede leer los mensajes de tu Slack y escribir en tu nombre, por ejemplo para pedir contraseñas.',
+      en: 'With that token anyone can read your Slack messages and post as you, for example to ask people for passwords.',
+    }),
+  bundleCheck('secret-sendgrid', { es: 'Clave de SendGrid en el código', en: 'SendGrid key in the code' }, 'critical',
+    { es: 'Hay una clave de SendGrid en el frontend', en: 'A SendGrid key is in the frontend' },
+    {
+      es: 'Con esa clave alguien puede mandar mails desde tu cuenta y con tu dominio: spam o phishing que parece tuyo.',
+      en: 'With that key anyone can send email from your account and your domain: spam or phishing that looks like yours.',
+    }),
+  bundleCheck('secret-webhook', { es: 'Webhook de chat en el código', en: 'Chat webhook in the code' }, 'critical',
+    { es: 'Hay una URL de webhook de Slack o Discord en el frontend', en: 'A Slack or Discord webhook URL is in the frontend' },
+    {
+      es: 'Con esa URL cualquiera puede publicar en tu canal haciéndose pasar por tu sistema, por ejemplo con avisos falsos o links maliciosos.',
+      en: 'With that URL anyone can post to your channel posing as your system, for example with fake alerts or malicious links.',
+    },
+    {
+      generic: {
+        es: 'Borrá ese webhook y creá uno nuevo. Mandá los mensajes desde tu servidor, nunca desde el navegador.',
+        en: 'Delete that webhook and create a new one. Send the messages from your server, never from the browser.',
+      },
+    }),
   bundleCheck('sourcemap', { es: 'Source maps del frontend', en: 'Frontend source maps' }, 'medium',
     { es: 'Los source maps del frontend son públicos', en: 'The frontend source maps are public' },
     {

@@ -23,6 +23,10 @@ const SAMPLES: Record<string, string> = {
   'secret-private-key': '-----BEGIN RSA PRIVATE KEY-----\nMIIEow',
   'secret-supabase-service': SERVICE_JWT,
   'secret-database-url': 'postgres://shop:Xk29fh2LqP@db.prod-cluster.example.net:5432/shop',
+  'secret-github': `ghp_${'a1B2c3D4e5'.repeat(3)}a1B2c3`,
+  'secret-slack': `xoxb-${'123456789012'}-1234567890123-AbCdEfGhIjKlMnOpQrStUvWx`,
+  'secret-sendgrid': `SG.${'a'.repeat(22)}.${'B'.repeat(43)}`,
+  'secret-webhook': `https://hooks.slack.com/services/T0123ABCD/B0456EFGH/${'x'.repeat(24)}`,
 };
 
 function wrap(value: string): string {
@@ -104,6 +108,19 @@ describe('findSecrets', () => {
     for (const { id } of found) expect(getCheck(id)?.probe.kind).toBe('bundle');
   });
 
+  it('detects the newer OpenAI key prefixes, fine-grained GitHub tokens and Discord webhooks', () => {
+    for (const [value, id] of [
+      [`sk-svcacct-${'A'.repeat(40)}`, 'secret-llm-key'], [`sk-admin-${'A'.repeat(40)}`, 'secret-llm-key'],
+      [`github_pat_${'A'.repeat(82)}`, 'secret-github'],
+      [`https://discord.com/api/webhooks/123456789012345678/${'a'.repeat(68)}`, 'secret-webhook'],
+    ]) expect(findSecrets(wrap(value)).map(r => r.id), value).toEqual([id]);
+  });
+
+  it('ignores lookalikes of the new key formats', () => {
+    for (const value of [`ghp_${'a'.repeat(20)}`, `xghp_${'a'.repeat(36)}`, 'SG.short.key', 'https://hooks.slack.com/services/', 'xoxb-short'])
+      expect(findSecrets(wrap(value)), value).toEqual([]);
+  });
+
   it('detects database URLs of each engine but not placeholders or local databases', () => {
     for (const url of ['mysql://root:s3cr3t@10.0.0.5/app', 'mongodb+srv://app:pw9@cluster0.ab1cd.mongodb.net/db', 'rediss://default:tok@cache.example.io:6380'])
       expect(findSecrets(wrap(url)).map(r => r.id), url).toEqual(['secret-database-url']);
@@ -125,6 +142,9 @@ describe('findSecrets', () => {
       `https://${'a'.repeat(500_000)}`,
       'postgres://a:'.repeat(40_000),
       `mysql://${'a'.repeat(64)}:${':'.repeat(500_000)}`,
+      'xoxb-'.repeat(100_000),
+      `SG.${'a'.repeat(22)}.`.repeat(20_000),
+      'https://hooks.slack.com/services/T'.repeat(14_000),
     ];
     const started = performance.now();
     for (const text of hostile) {
@@ -138,8 +158,9 @@ describe('findSecrets', () => {
 describe('secretsChecks', () => {
   it('declares every bundle check from the brief', () => {
     expect(secretsChecks.map(c => c.id).sort()).toEqual([
-      'next-data-env', 'secret-aws', 'secret-database-url', 'secret-google-oauth', 'secret-llm-key', 'secret-private-key',
-      'secret-stripe-live', 'secret-supabase-service', 'sourcemap',
+      'next-data-env', 'secret-aws', 'secret-database-url', 'secret-github', 'secret-google-oauth', 'secret-llm-key',
+      'secret-private-key', 'secret-sendgrid', 'secret-slack', 'secret-stripe-live', 'secret-supabase-service',
+      'secret-webhook', 'sourcemap',
     ]);
     for (const c of secretsChecks) expect(c.probe).toEqual({ kind: 'bundle' });
     expect(secretsChecks.filter(c => c.id.startsWith('secret-')).every(c => c.severity === 'critical')).toBe(true);

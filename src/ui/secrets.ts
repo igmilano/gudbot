@@ -13,12 +13,17 @@ const DATABASE_URL = new RegExp(
 const SECRET_PATTERNS: { id: string; find: (text: string) => string | undefined }[] = [
   { id: 'secret-aws', find: first(/(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![0-9A-Z])/) },
   { id: 'secret-stripe-live', find: first(/(?<![A-Za-z0-9_])sk_live_[0-9A-Za-z]{20,247}/) },
-  { id: 'secret-llm-key', find: first(/(?<![A-Za-z0-9_-])sk-(?:ant|proj)-[A-Za-z0-9_-]{20,300}/) },
+  { id: 'secret-llm-key', find: first(/(?<![A-Za-z0-9_-])sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,300}/) },
   { id: 'secret-google-oauth', find: first(/(?<![A-Za-z0-9_-])GOCSPX-[A-Za-z0-9_-]{20,64}/) },
   { id: 'secret-private-key', find: first(/-----BEGIN (?:[A-Z]{1,20} )?PRIVATE KEY(?: BLOCK)?-----/) },
   { id: 'secret-supabase-service', find: first(/(?<![A-Za-z0-9_-])sb_secret_[A-Za-z0-9_-]{10,200}/) },
   { id: 'secret-supabase-service', find: text => jwtWithRole(text, 'service_role') },
   { id: 'secret-database-url', find: first(DATABASE_URL) },
+  { id: 'secret-github', find: first(/(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82})(?![A-Za-z0-9_])/) },
+  { id: 'secret-slack', find: first(/(?<![A-Za-z0-9_-])xox[abposr]-[0-9A-Za-z-]{10,250}/) },
+  { id: 'secret-sendgrid', find: first(/(?<![A-Za-z0-9_-])SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/) },
+  { id: 'secret-webhook', find: first(/https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]{6,12}\/B[A-Z0-9]{6,12}\/[A-Za-z0-9]{20,32}/) },
+  { id: 'secret-webhook', find: first(/https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{60,72}/) },
 ];
 
 const NEXT_DATA_KEY = /"([A-Za-z0-9_]{1,100})":"[^"]/g;
