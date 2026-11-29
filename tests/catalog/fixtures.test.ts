@@ -238,6 +238,18 @@ describe('csp fix', () => {
   });
 });
 
+describe('page checks', () => {
+  const ctx = { base: { status: 0, hash: '' }, homeStatus: 200 };
+  const page = (body: string): Fetched => ({ status: 200, headers: new Headers({ 'content-type': 'text/html' }), body, hash: '' });
+  const result = (id: string, body: string) => evaluate(getCheck(id)!, page(body), ctx);
+
+  it('spots the Vite dev client, also under a base path', () => {
+    for (const body of ['<script type="module" src="/@vite/client"></script>', "<script type=module src='/app/@vite/client'></script>"])
+      expect(result('vite-dev-server', body), body).toEqual({ id: 'vite-dev-server', status: 'fail', evidence: '/@vite/client' });
+    expect(result('vite-dev-server', '<p>Run vite and open /@vite/client to debug.</p>').status).toBe('pass');
+  });
+});
+
 describe('version-leak', () => {
   const check = getCheck('version-leak')!;
   const ctx = { base: { status: 0, hash: '' }, homeStatus: 200 };

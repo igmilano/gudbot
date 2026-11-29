@@ -8,6 +8,7 @@ import { dnsChecks } from './dns';
 import { exposureChecks } from './exposure';
 import { hostTraits } from './hosts';
 import { laravelChecks } from './laravel';
+import { pageChecks } from './page';
 import { pythonChecks } from './python';
 import { secretsChecks } from './secrets';
 import { spaChecks } from './spa';
@@ -16,6 +17,7 @@ import { wordpressChecks } from './wordpress';
 export const CATALOG: Check[] = [
   ...exposureChecks,
   ...configChecks,
+  ...pageChecks,
   ...dnsChecks,
   ...laravelChecks,
   ...wordpressChecks,
