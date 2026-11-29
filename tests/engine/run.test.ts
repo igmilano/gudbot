@@ -163,6 +163,19 @@ describe('runHeaderChecks', () => {
     }
   });
 
+  it('accepts a CSP set in a meta tag, but not for framing, which only the header can restrict', () => {
+    const body = `<!doctype html><head><META http-equiv='Content-Security-Policy' content="default-src 'self'; frame-ancestors 'none'"></head>`;
+    const results = runHeaderChecks([], 'example.com', { ...home({ 'content-type': 'text/html' }), body });
+    expect(results.find(r => r.id === 'csp')).toEqual({ id: 'csp', status: 'pass' });
+    expect(results.find(r => r.id === 'frame-ancestors')).toEqual({ id: 'frame-ancestors', status: 'fail' });
+  });
+
+  it('ignores meta tags for other headers and CSP text outside a meta tag', () => {
+    const body = '<!doctype html><meta http-equiv="refresh" content="5"><p>http-equiv="Content-Security-Policy"</p>';
+    const results = runHeaderChecks([], 'example.com', { ...home({ 'content-type': 'text/html' }), body });
+    expect(results.find(r => r.id === 'csp')).toEqual({ id: 'csp', status: 'fail' });
+  });
+
   it.each([301, 302, 404, 410])('reports every header check as ambiguous when the home answers %i', status => {
     const results = runHeaderChecks([], 'example.com', { ...home({ 'strict-transport-security': 'max-age=31536000' }), status });
     expect(results.length).toBeGreaterThan(0);

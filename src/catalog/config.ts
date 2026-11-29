@@ -62,7 +62,7 @@ export const configChecks: Check[] = [
       apache: 'Header always set Strict-Transport-Security "max-age=31536000"',
       caddy: 'header Strict-Transport-Security "max-age=31536000"',
     }), skipOn: ['hsts-preloaded'] },
-  missingHeader('csp', { es: 'Content Security Policy', en: 'Content Security Policy' }, 'medium', { header: { name: 'content-security-policy' } },
+  missingHeader('csp', { es: 'Content Security Policy', en: 'Content Security Policy' }, 'medium', { header: { name: 'content-security-policy', meta: true } },
     { es: 'No hay Content Security Policy', en: 'There is no Content Security Policy' },
     {
       es: 'Si alguien logra meter un script en tu página, nada le impide correrlo y robar sesiones o datos de tus usuarios.',

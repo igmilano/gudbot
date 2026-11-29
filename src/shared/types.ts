@@ -9,7 +9,7 @@ export type Probe =
   | { kind: 'dns'; record: 'SPF' | 'DMARC' | 'CAA' }
   | { kind: 'bundle' }
   | { kind: 'backend'; provider: 'supabase' | 'firebase' };
-export interface HeaderMatch { name: string; regex?: string }
+export interface HeaderMatch { name: string; regex?: string; meta?: boolean }  // meta: a <meta http-equiv> in the page counts too
 export interface Match {
   failWhen: 'match' | 'no-match';
   status?: number[];                       // defaults to [200]

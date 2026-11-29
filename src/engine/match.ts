@@ -28,8 +28,19 @@ function headerValues(headers: Headers, name: string): string[] {
   return value === null ? [] : [value];
 }
 
-function matchHeader(header: HeaderMatch, headers: Headers): Outcome {
-  const values = headerValues(headers, header.name);
+const META_TAG = /<meta\b[^>]*>/gi;
+const attribute = (tag: string, name: string) =>
+  new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(tag)?.slice(1).find(v => v !== undefined);
+
+function metaValues(body: string, name: string): string[] {
+  return [...body.matchAll(META_TAG)]
+    .map(([tag]) => tag)
+    .filter(tag => attribute(tag, 'http-equiv')?.toLowerCase() === name.toLowerCase())
+    .map(tag => attribute(tag, 'content') ?? '');
+}
+
+function matchHeader(header: HeaderMatch, got: Fetched): Outcome {
+  const values = [...headerValues(got.headers, header.name), ...(header.meta ? metaValues(got.body, header.name) : [])];
   if (values.length === 0) return { matched: false };
   if (!header.regex) return { matched: true };
   const regex = new RegExp(header.regex, 'i');
@@ -46,12 +57,12 @@ function applyMatcher(match: Match, got: Fetched, statuses: number[] | undefined
 
   let headerEvidence: string | undefined;
   for (const header of match.header === undefined ? [] : [match.header].flat()) {
-    const outcome = matchHeader(header, got.headers);
+    const outcome = matchHeader(header, got);
     if (!outcome.matched) return { matched: false };
     headerEvidence ??= outcome.evidence;
   }
   if (match.anyHeader) {
-    const held = match.anyHeader.map(header => matchHeader(header, got.headers)).find(outcome => outcome.matched);
+    const held = match.anyHeader.map(header => matchHeader(header, got)).find(outcome => outcome.matched);
     if (!held?.matched) return { matched: false };
     headerEvidence ??= held.evidence;
   }
