@@ -8,8 +8,10 @@ const NO_SECURE = '(?!.*;\\s*secure\\s*(?:;|$))';
 const NO_HTTPONLY = '(?!.*;\\s*httponly\\s*(?:;|$))';
 // Only cookies named like a session or credential need HttpOnly; csrf/xsrf cookies must stay readable by scripts.
 const SESSION_NAME = '(?![^=]*(?:csrf|xsrf))(?=[^=;\\s]*(?:sess|sid|auth|token|jwt))';
+// A cookie sent with Max-Age=0 or a 1970 Expires is being deleted, so its flags protect nothing.
+const NOT_DELETED = '(?!.*;\\s*max-age\\s*=\\s*(?:0+|-\\d+)\\s*(?:;|$))(?!.*;\\s*expires\\s*=[^;]*\\b1970\\b)';
 // Matches only the cookie name so the evidence never carries its value.
-const BAD_COOKIE = `^(?:${COOKIE_NAME}${NO_SECURE}|${SESSION_NAME}${COOKIE_NAME}${NO_HTTPONLY})`;
+const BAD_COOKIE = `^${NOT_DELETED}(?:${COOKIE_NAME}${NO_SECURE}|${SESSION_NAME}${COOKIE_NAME}${NO_HTTPONLY})`;
 
 // The lookbehind allows a product token to start only after a delimiter, so a long token is scanned once.
 const VERSION = '(?<![^\\s(,])[^\\s/(),;]+/\\d+\\.\\d+(?:\\.\\d+)*';

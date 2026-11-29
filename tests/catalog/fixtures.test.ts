@@ -185,6 +185,14 @@ describe('cookie-flags', () => {
     ]) expect(evaluate(check, withCookies(cookie), ctx), cookie).toEqual({ id: 'cookie-flags', status: 'fail', evidence: name });
   });
 
+  it('ignores cookies the site is deleting, by Max-Age or a 1970 Expires', () => {
+    for (const cookie of [
+      'sid=; Path=/; Max-Age=0', 'sid=deleted; max-age=-1; Path=/', 'sid=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/',
+    ]) expect(evaluate(check, withCookies(cookie), ctx).status, cookie).toBe('pass');
+    for (const cookie of ['sid=abc; Max-Age=3600; HttpOnly', 'sid=abc; Max-Age=0600; HttpOnly', 'sid=abc; Expires=Fri, 01 Jan 2027 00:00:00 GMT; HttpOnly'])
+      expect(evaluate(check, withCookies(cookie), ctx), cookie).toEqual({ id: 'cookie-flags', status: 'fail', evidence: 'sid' });
+  });
+
   it('is named plainly as cookies', () => expect(check.name).toEqual({ es: 'Cookies', en: 'Cookies' }));
 
   it('reports the first bad cookie among several', () =>
