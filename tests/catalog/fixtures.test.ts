@@ -248,6 +248,13 @@ describe('page checks', () => {
       expect(result('vite-dev-server', body), body).toEqual({ id: 'vite-dev-server', status: 'fail', evidence: '/@vite/client' });
     expect(result('vite-dev-server', '<p>Run vite and open /@vite/client to debug.</p>').status).toBe('pass');
   });
+
+  it('spots a form posting over http and shows only its host', () => {
+    expect(result('form-over-http', '<form class="x" method=post ACTION=http://pay.example.com:8080/charge?id=1>'))
+      .toEqual({ id: 'form-over-http', status: 'fail', evidence: 'pay.example.com' });
+    for (const body of ['<form action="https://pay.example.com/">', '<form action="/login">', '<a href="http://old.example.com/">old</a>'])
+      expect(result('form-over-http', body).status, body).toBe('pass');
+  });
 });
 
 describe('version-leak', () => {
