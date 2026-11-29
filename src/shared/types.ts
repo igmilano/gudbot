@@ -19,8 +19,10 @@ export interface Match {
   anyHeader?: HeaderMatch[];               // at least one must hold
   noEvidence?: boolean;                    // for matches whose line cannot be masked, such as binary files
 }
+export type HostTrait = 'platform-subdomain';
 export interface Check {
   id: string; name: L10n; section: 'security' | 'ai'; stacks: StackId[] | ['*']; severity: Severity;
+  skipOn?: HostTrait[];                    // hosts where the owner cannot act on the finding
   probe: Probe; match?: Match; title: L10n; why: L10n;
   fix: { generic: L10n; nginx?: string; apache?: string; caddy?: string };
 }

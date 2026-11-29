@@ -6,6 +6,7 @@ export const dnsChecks: Check[] = [
     name: { es: 'SPF (correo)', en: 'SPF (email)' },
     section: 'security',
     stacks: ['*'],
+    skipOn: ['platform-subdomain'],
     severity: 'medium',
     probe: { kind: 'dns', record: 'SPF' },
     title: {
@@ -28,6 +29,7 @@ export const dnsChecks: Check[] = [
     name: { es: 'DMARC (correo)', en: 'DMARC (email)' },
     section: 'security',
     stacks: ['*'],
+    skipOn: ['platform-subdomain'],
     severity: 'medium',
     probe: { kind: 'dns', record: 'DMARC' },
     title: {
@@ -50,6 +52,7 @@ export const dnsChecks: Check[] = [
     name: { es: 'CAA (certificados)', en: 'CAA (certificates)' },
     section: 'security',
     stacks: ['*'],
+    skipOn: ['platform-subdomain'],
     severity: 'info',
     probe: { kind: 'dns', record: 'CAA' },
     title: {

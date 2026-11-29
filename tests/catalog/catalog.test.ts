@@ -84,4 +84,14 @@ describe('catalog', () => {
     expect(b.flat()).toContain('env-file');
     for (const id of b.flat()) { const s = getCheck(id)!.stacks; expect(s[0] === '*' || (s as string[]).includes('laravel')).toBe(true); }
   });
+
+  it('skips mail and CAA checks on subdomains of hosting platforms', () => {
+    const dns = ['spf', 'dmarc', 'caa'];
+    for (const host of ['mysite.pages.dev', 'www.MySite.Vercel.app', 'user.github.io']) {
+      expect(planBatches([], host).flat().filter(id => dns.includes(id)), host).toEqual([]);
+    }
+    for (const host of ['example.com', 'pages.dev', 'notpages.dev']) {
+      expect(planBatches([], host).flat(), host).toEqual(expect.arrayContaining(dns));
+    }
+  });
 });
