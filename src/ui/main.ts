@@ -367,7 +367,7 @@ async function visit(root: HTMLElement, client: Api, requested: string, turnstil
     await runScan(requested, turnstile, client, (event) => {
       switch (event.type) {
         case 'started':
-          plan = planBatches(event.stacks);
+          plan = planBatches(event.stacks, event.host);
           stats = event.stats;
           token = event.token;
           state = { host: event.host, stacks: event.stacks, server: event.server, bot: event.bot, results: [...event.headerResults], skippedBundles: 0 };

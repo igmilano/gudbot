@@ -65,10 +65,10 @@ describe('catalog', () => {
 
   it('runs the cheap, strictly matched Laravel checks on any PHP site', () => {
     for (const id of ['laravel-log', 'laravel-ignition']) {
-      expect(planBatches(['php']).flat(), id).toContain(id);
-      expect(planBatches([]).flat(), id).not.toContain(id);
+      expect(planBatches(['php'], 'example.com').flat(), id).toContain(id);
+      expect(planBatches([], 'example.com').flat(), id).not.toContain(id);
     }
-    expect(planBatches(['php']).flat()).not.toContain('laravel-telescope');
+    expect(planBatches(['php'], 'example.com').flat()).not.toContain('laravel-telescope');
   });
 
   it('ranks open database panels high and an open WordPress installer critical', () => {
@@ -79,7 +79,7 @@ describe('catalog', () => {
   });
 
   it('planBatches chunks by 10 and excludes checks for other stacks', () => {
-    const b = planBatches(['laravel']);
+    const b = planBatches(['laravel'], 'example.com');
     expect(b.every(x => x.length <= 10)).toBe(true);
     expect(b.flat()).toContain('env-file');
     for (const id of b.flat()) { const s = getCheck(id)!.stacks; expect(s[0] === '*' || (s as string[]).includes('laravel')).toBe(true); }

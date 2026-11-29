@@ -32,8 +32,8 @@ vi.mock('../../src/catalog/index', async importOriginal => {
   return {
     ...original,
     getCheck: (id: string) => extraChecks.find(c => c.id === id) ?? original.getCheck(id),
-    headerChecks: (stacks: Parameters<typeof original.headerChecks>[0]) => [
-      ...original.headerChecks(stacks),
+    headerChecks: (...args: Parameters<typeof original.headerChecks>) => [
+      ...original.headerChecks(...args),
       ...extraChecks.filter(c => c.probe.kind === 'header'),
     ],
   };
@@ -115,7 +115,7 @@ describe('runBatch', () => {
   });
 
   it('keeps at most 6 requests in flight and the order of results', async () => {
-    const ids = planBatches([]).flat().slice(0, 30);
+    const ids = planBatches([], 'example.com').flat().slice(0, 30);
     let active = 0;
     let peak = 0;
     const slow = (async () => {
@@ -143,34 +143,34 @@ describe('runHeaderChecks', () => {
   const home = (headers: Record<string, string>) => ({ status: 200, headers: new Headers(headers), body: '', hash: '' });
 
   it('fails a header check when the home lacks the header', () => {
-    const results = runHeaderChecks([], home({}));
+    const results = runHeaderChecks([], 'example.com', home({}));
     expect(results.find(r => r.id === 'test-hsts')).toEqual({ id: 'test-hsts', status: 'fail' });
   });
 
   it('passes a header check when the home sends the header', () => {
-    const results = runHeaderChecks([], home({ 'strict-transport-security': 'max-age=31536000' }));
+    const results = runHeaderChecks([], 'example.com', home({ 'strict-transport-security': 'max-age=31536000' }));
     expect(results.find(r => r.id === 'test-hsts')).toEqual({ id: 'test-hsts', status: 'pass' });
   });
 
   it('skips the page-only header checks when the home is not HTML', () => {
     const HTML_ONLY = ['csp', 'frame-ancestors', 'referrer-policy'];
-    const api = runHeaderChecks([], { status: 200, headers: new Headers({ 'content-type': 'application/json' }), body: '{"ok":true}', hash: '' });
+    const api = runHeaderChecks([], 'example.com', { status: 200, headers: new Headers({ 'content-type': 'application/json' }), body: '{"ok":true}', hash: '' });
     expect(api.filter(r => HTML_ONLY.includes(r.id))).toEqual([]);
     expect(api.map(r => r.id)).toEqual(expect.arrayContaining(['hsts', 'x-content-type', 'cookie-flags']));
     for (const headers of [{ 'content-type': 'text/html; charset=utf-8' }, {}] as Record<string, string>[]) {
-      const page = runHeaderChecks([], { status: 200, headers: new Headers(headers), body: '<!doctype html><html></html>', hash: '' });
+      const page = runHeaderChecks([], 'example.com', { status: 200, headers: new Headers(headers), body: '<!doctype html><html></html>', hash: '' });
       expect(page.map(r => r.id)).toEqual(expect.arrayContaining(HTML_ONLY));
     }
   });
 
   it.each([301, 302, 404, 410])('reports every header check as ambiguous when the home answers %i', status => {
-    const results = runHeaderChecks([], { ...home({ 'strict-transport-security': 'max-age=31536000' }), status });
+    const results = runHeaderChecks([], 'example.com', { ...home({ 'strict-transport-security': 'max-age=31536000' }), status });
     expect(results.length).toBeGreaterThan(0);
     for (const result of results) expect(result).toEqual({ id: result.id, status: 'unknown', reason: 'ambiguous' });
   });
 
   it.each([401, 403, 429, 500, 502, 503, 504, 520])('reports every header check as blocked when the home answers %i', status => {
-    const results = runHeaderChecks([], { ...home({ 'strict-transport-security': 'max-age=31536000' }), status });
+    const results = runHeaderChecks([], 'example.com', { ...home({ 'strict-transport-security': 'max-age=31536000' }), status });
     expect(results.length).toBeGreaterThan(0);
     for (const result of results) expect(result).toEqual({ id: result.id, status: 'unknown', reason: 'blocked' });
   });

@@ -7,7 +7,7 @@ import { setLang } from '../../src/ui/i18n';
 import { mountApp } from '../../src/ui/main';
 
 const STATS: Stats = { day: '2026-11-21', used: 88, total: 4830, limit: 300, resetsAt: '2026-11-22T00:00:00Z' };
-const PLAN = planBatches([]);
+const PLAN = planBatches([], 'example.com');
 const ID = 'AbCdEfGhIjKlMnOpQrStUv';
 
 function startOk(): StartOk {

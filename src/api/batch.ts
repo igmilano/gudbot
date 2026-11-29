@@ -14,7 +14,7 @@ export async function handleBatch(req: Request, env: Env, deps: Deps): Promise<R
     if (!verified.ok) return fail(401, verified.error);
     const { claims, sig } = verified;
 
-    const batches = planBatches(claims.stacks);
+    const batches = planBatches(claims.stacks, claims.host);
     const index = body.index;
     if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= batches.length) return fail(400, 'index');
 

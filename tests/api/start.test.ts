@@ -67,7 +67,7 @@ describe('handleStart', () => {
 
     expect(body.host).toBe('ejemplo.com');
     expect(body.stacks).toEqual(['laravel', 'php']);
-    expect(body.batches).toBe(planBatches(body.stacks).length);
+    expect(body.batches).toBe(planBatches(body.stacks, body.host).length);
     expect(body.bundles).toEqual(['https://ejemplo.com/assets/app.js']);
     expect(body.skippedBundles).toBe(1);
     expect(body.stats.used).toBe(1);

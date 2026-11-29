@@ -41,8 +41,8 @@ export function runBatch(ids: string[], ctx: RunCtx, fetchFn: typeof fetch): Pro
   }));
 }
 
-export function runHeaderChecks(stacks: StackId[], home: Fetched): CheckResult[] {
-  const checks = headerChecks(stacks);
+export function runHeaderChecks(stacks: StackId[], host: string, home: Fetched): CheckResult[] {
+  const checks = headerChecks(stacks, host);
   // A blocked or failing home is a WAF, challenge or error page, whose headers say nothing about the site.
   if (BLOCKED_STATUSES.includes(home.status) || isUnreadable(home.status)) {
     return checks.map(check => ({ id: check.id, status: 'unknown', reason: 'blocked' }));

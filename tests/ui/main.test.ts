@@ -8,7 +8,7 @@ import { mountApp } from '../../src/ui/main';
 import { batchPath, renderProgress } from '../../src/ui/render/progress';
 
 const STATS: Stats = { day: '2026-11-21', used: 88, total: 4830, limit: 300, resetsAt: '2026-11-22T00:00:00Z' };
-const PLAN = planBatches([]);
+const PLAN = planBatches([], 'example.com');
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

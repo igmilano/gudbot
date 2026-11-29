@@ -43,7 +43,7 @@ describe('handleBatch', () => {
     const res = await handleBatch(batchRequest({ token, index: 0 }), env, deps);
     expect(res.status).toBe(200);
     const { results } = (await res.json()) as { results: CheckResult[] };
-    expect(results.map(r => r.id)).toEqual(planBatches(claims.stacks)[0]);
+    expect(results.map(r => r.id)).toEqual(planBatches(claims.stacks, claims.host)[0]);
     const siteCalls = net.calls.filter(u => !u.startsWith(`${DOH_URL}?`));
     expect(siteCalls.length).toBeGreaterThan(0);
     expect(siteCalls.every(u => u.startsWith('https://ejemplo.com/') || u.startsWith('http://ejemplo.com/'))).toBe(true);
@@ -98,7 +98,7 @@ describe('handleBatch', () => {
   it('rejects an index outside the batch plan with 400 index', async () => {
     const { env, deps, net } = setup();
     const token = await signToken(claims, SECRET);
-    const count = planBatches(claims.stacks).length;
+    const count = planBatches(claims.stacks, claims.host).length;
     for (const index of [count, -1, 0.5, '0', null]) {
       const res = await handleBatch(batchRequest({ token, index }), env, deps);
       expect(res.status).toBe(400);

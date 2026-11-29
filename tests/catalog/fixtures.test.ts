@@ -56,13 +56,13 @@ describe.each(http)('$id', check => {
 
 describe('header checks', () => {
   it('all fail on the vulnerable home', async () => {
-    const results = runHeaderChecks([], await home('vulnerable'));
+    const results = runHeaderChecks([], 'example.com', await home('vulnerable'));
     expect(results.length).toBeGreaterThan(0);
     for (const result of results) expect(result, result.id).toMatchObject({ status: 'fail' });
   });
 
   it('all pass on the safe home', async () => {
-    const results = runHeaderChecks([], await home('safe'));
+    const results = runHeaderChecks([], 'example.com', await home('safe'));
     expect(results.length).toBeGreaterThan(0);
     for (const result of results) expect(result, result.id).toMatchObject({ status: 'pass' });
   });
@@ -250,7 +250,7 @@ describe('version-leak', () => {
 it('evidence never contains the fixture secret values', async () => {
   const results = [
     ...await runBatch(http.map(c => c.id), ctxOf('vulnerable'), fetch),
-    ...runHeaderChecks([], await home('vulnerable')),
+    ...runHeaderChecks([], 'example.com', await home('vulnerable')),
   ];
   const failed = results.filter(r => r.status === 'fail');
   expect(failed.length).toBe(results.length);

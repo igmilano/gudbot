@@ -32,19 +32,19 @@ export function getCheck(id: string): Check | undefined {
   return byId.get(id);
 }
 
-function appliesTo(check: Check, stacks: StackId[]): boolean {
+function appliesTo(check: Check, stacks: StackId[], host: string): boolean {
   return check.stacks[0] === '*' || (check.stacks as StackId[]).some(s => stacks.includes(s));
 }
 
-export function planBatches(stacks: StackId[]): string[][] {
+export function planBatches(stacks: StackId[], host: string): string[][] {
   const ids = CATALOG
-    .filter(c => (c.probe.kind === 'http' || c.probe.kind === 'dns') && appliesTo(c, stacks))
+    .filter(c => (c.probe.kind === 'http' || c.probe.kind === 'dns') && appliesTo(c, stacks, host))
     .map(c => c.id);
   const batches: string[][] = [];
   for (let i = 0; i < ids.length; i += BATCH_SIZE) batches.push(ids.slice(i, i + BATCH_SIZE));
   return batches;
 }
 
-export function headerChecks(stacks: StackId[]): Check[] {
-  return CATALOG.filter(c => c.probe.kind === 'header' && appliesTo(c, stacks));
+export function headerChecks(stacks: StackId[], host: string): Check[] {
+  return CATALOG.filter(c => c.probe.kind === 'header' && appliesTo(c, stacks, host));
 }

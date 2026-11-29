@@ -171,7 +171,7 @@ async function scan(host: string, turnstile: string, api: Api, within: Within, o
   on({ type: 'started', token, host: start.host, stacks, server, batches, bot, headerResults, stats });
 
   // Once a batch has answered, an expired token only cuts the scan short: what came back already makes a report.
-  const plan = planBatches(stacks);
+  const plan = planBatches(stacks, start.host);
   for (let index = 0; index < batches; index++) {
     const results = await runBatch(api, within, token, index, plan[index] ?? []);
     if (!Array.isArray(results)) {

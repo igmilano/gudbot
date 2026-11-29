@@ -6,7 +6,7 @@ import type { Api, ApiError } from '../../src/ui/api';
 import { runScan, type ScanEvent } from '../../src/ui/scan';
 
 const STATS = { day: '2026-11-21', used: 89, total: 4831, limit: 300, resetsAt: '2026-11-22T00:00:00Z' };
-const PLAN = planBatches([]);
+const PLAN = planBatches([], 'example.com');
 const BUNDLE_IDS = CATALOG.filter(c => c.probe.kind === 'bundle').map(c => c.id);
 const AWS_KEY = 'AKIA' + 'ABCDEFGHIJKLMNOP';
 
