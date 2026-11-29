@@ -2,6 +2,12 @@ import { MAX_BACKEND_NAMES } from '../shared/config';
 import { BACKEND_NAME, jwtRole } from '../shared/keys';
 import type { Backends } from '../shared/types';
 
+// user:password@host, skipping template placeholders such as ${user} and a database on the developer's own machine.
+const DATABASE_URL = new RegExp(
+  '(?<![A-Za-z0-9+.-])(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\\+srv)?|rediss?|amqps?)://'
+  + '[^\\s:/@"\'`${}<>]{1,64}:[^\\s/@"\'`${}<>]{1,128}@(?!(?:localhost|127\\.0\\.0\\.1)(?![A-Za-z0-9.-]))[A-Za-z0-9-]{1,63}',
+);
+
 // Every pattern runs over up to 512 KB of hostile text, so each one starts at a fixed literal behind a token
 // boundary and uses only bounded quantifiers over classes that cannot overlap what follows them.
 const SECRET_PATTERNS: { id: string; find: (text: string) => string | undefined }[] = [
@@ -12,6 +18,7 @@ const SECRET_PATTERNS: { id: string; find: (text: string) => string | undefined 
   { id: 'secret-private-key', find: first(/-----BEGIN (?:[A-Z]{1,20} )?PRIVATE KEY(?: BLOCK)?-----/) },
   { id: 'secret-supabase-service', find: first(/(?<![A-Za-z0-9_-])sb_secret_[A-Za-z0-9_-]{10,200}/) },
   { id: 'secret-supabase-service', find: text => jwtWithRole(text, 'service_role') },
+  { id: 'secret-database-url', find: first(DATABASE_URL) },
 ];
 
 const NEXT_DATA_KEY = /"([A-Za-z0-9_]{1,100})":"[^"]/g;

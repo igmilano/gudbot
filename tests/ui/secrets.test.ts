@@ -22,6 +22,7 @@ const SAMPLES: Record<string, string> = {
   'secret-google-oauth': `GOCSPX-${'a1B2c3D4e5F6g7H8i9J0k1L2m3N4'}`,
   'secret-private-key': '-----BEGIN RSA PRIVATE KEY-----\nMIIEow',
   'secret-supabase-service': SERVICE_JWT,
+  'secret-database-url': 'postgres://shop:Xk29fh2LqP@db.prod-cluster.example.net:5432/shop',
 };
 
 function wrap(value: string): string {
@@ -99,8 +100,17 @@ describe('findSecrets', () => {
       + wrap(`sk-proj-${'x'.repeat(48)}`)
       + '<script id="__NEXT_DATA__">{"A_SECRET":"v"}</script>';
     const found = findSecrets(text);
-    expect(found.length).toBe(7);
+    expect(found.length).toBe(Object.keys(SAMPLES).length + 1);
     for (const { id } of found) expect(getCheck(id)?.probe.kind).toBe('bundle');
+  });
+
+  it('detects database URLs of each engine but not placeholders or local databases', () => {
+    for (const url of ['mysql://root:s3cr3t@10.0.0.5/app', 'mongodb+srv://app:pw9@cluster0.ab1cd.mongodb.net/db', 'rediss://default:tok@cache.example.io:6380'])
+      expect(findSecrets(wrap(url)).map(r => r.id), url).toEqual(['secret-database-url']);
+    for (const url of [
+      'postgres://user:pass@localhost:5432/db', 'postgres://app:pw@127.0.0.1/db', 'postgres://${user}:${password}@${host}/db',
+      'postgres://db.example.net/shop', 'https://user:pw@example.com/',
+    ]) expect(findSecrets(wrap(url)), url).toEqual([]);
   });
 
   it('stays fast on 512 KB of hostile input', () => {
@@ -113,6 +123,8 @@ describe('findSecrets', () => {
       `.from('${'a'.repeat(500_000)}`,
       `collection(${'a'.repeat(500_000)}`,
       `https://${'a'.repeat(500_000)}`,
+      'postgres://a:'.repeat(40_000),
+      `mysql://${'a'.repeat(64)}:${':'.repeat(500_000)}`,
     ];
     const started = performance.now();
     for (const text of hostile) {
@@ -126,7 +138,7 @@ describe('findSecrets', () => {
 describe('secretsChecks', () => {
   it('declares every bundle check from the brief', () => {
     expect(secretsChecks.map(c => c.id).sort()).toEqual([
-      'next-data-env', 'secret-aws', 'secret-google-oauth', 'secret-llm-key', 'secret-private-key',
+      'next-data-env', 'secret-aws', 'secret-database-url', 'secret-google-oauth', 'secret-llm-key', 'secret-private-key',
       'secret-stripe-live', 'secret-supabase-service', 'sourcemap',
     ]);
     for (const c of secretsChecks) expect(c.probe).toEqual({ kind: 'bundle' });

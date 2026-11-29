@@ -54,6 +54,18 @@ export const secretsChecks: Check[] = [
         en: 'Issue a new key in the Supabase dashboard and disable the old one. Use only the public key (anon or sb_publishable_) in the browser.',
       },
     }),
+  bundleCheck('secret-database-url', { es: 'URL de base de datos en el código', en: 'Database URL in the code' }, 'critical',
+    { es: 'Hay una URL de base de datos con su contraseña en el frontend', en: 'A database URL with its password is in the frontend' },
+    {
+      es: 'Con esa dirección cualquiera puede conectarse a tu base de datos y leer, cambiar o borrar todo lo que tiene.',
+      en: 'With that address anyone can connect to your database and read, change or delete everything in it.',
+    },
+    {
+      generic: {
+        es: 'Cambiá la contraseña de esa base ya mismo. Después sacá la URL del código del navegador: el navegador habla con tu servidor, y solo el servidor con la base.',
+        en: 'Change that database password right now. Then remove the URL from the browser code: the browser talks to your server, and only the server talks to the database.',
+      },
+    }),
   bundleCheck('sourcemap', { es: 'Source maps del frontend', en: 'Frontend source maps' }, 'medium',
     { es: 'Los source maps del frontend son públicos', en: 'The frontend source maps are public' },
     {
