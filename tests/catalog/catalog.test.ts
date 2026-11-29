@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, getCheck, planBatches } from '../../src/catalog';
+import { CATALOG, getCheck, headerChecks, planBatches } from '../../src/catalog';
 
 describe('catalog', () => {
   it('has unique ids', () => expect(new Set(CATALOG.map(c => c.id)).size).toBe(CATALOG.length));
@@ -92,6 +92,17 @@ describe('catalog', () => {
     }
     for (const host of ['example.com', 'pages.dev', 'notpages.dev']) {
       expect(planBatches([], host).flat(), host).toEqual(expect.arrayContaining(dns));
+    }
+  });
+
+  it('skips the https checks on top-level domains browsers already force to https', () => {
+    const https = ['https-redirect', 'hsts'];
+    const selected = (host: string) => [...planBatches([], host).flat(), ...headerChecks([], host).map(c => c.id)];
+    for (const host of ['mysite.dev', 'shop.example.app', 'mysite.pages.dev']) {
+      expect(selected(host).filter(id => https.includes(id)), host).toEqual([]);
+    }
+    for (const host of ['example.com', 'example.com.ar', 'devices.io']) {
+      expect(selected(host), host).toEqual(expect.arrayContaining(https));
     }
   });
 });

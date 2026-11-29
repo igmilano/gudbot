@@ -28,6 +28,7 @@ export const configChecks: Check[] = [
     name: { es: 'Redirección de http a https', en: 'http to https redirect' },
     section: 'security',
     stacks: ['*'],
+    skipOn: ['hsts-preloaded'],
     severity: 'high',
     probe: { kind: 'http', path: '/', scheme: 'http' },
     match: { failWhen: 'no-match', status: [301, 302, 307, 308], header: { name: 'location', regex: '^https://' } },
@@ -46,7 +47,7 @@ export const configChecks: Check[] = [
       caddy: 'http:// {\n\tredir https://{host}{uri} permanent\n}',
     },
   },
-  missingHeader('hsts', { es: 'HSTS', en: 'HSTS' }, 'medium', { header: { name: 'strict-transport-security', regex: 'max-age\\s*=\\s*"?[1-9]' } },
+  { ...missingHeader('hsts', { es: 'HSTS', en: 'HSTS' }, 'medium', { header: { name: 'strict-transport-security', regex: 'max-age\\s*=\\s*"?[1-9]' } },
     { es: 'Falta el header HSTS', en: 'The HSTS header is missing' },
     {
       es: 'Sin HSTS el navegador puede volver a entrar por http, y ahí alguien en la misma red puede espiar o desviar la visita.',
@@ -60,7 +61,7 @@ export const configChecks: Check[] = [
       nginx: 'add_header Strict-Transport-Security "max-age=31536000" always;',
       apache: 'Header always set Strict-Transport-Security "max-age=31536000"',
       caddy: 'header Strict-Transport-Security "max-age=31536000"',
-    }),
+    }), skipOn: ['hsts-preloaded'] },
   missingHeader('csp', { es: 'Content Security Policy', en: 'Content Security Policy' }, 'medium', { header: { name: 'content-security-policy' } },
     { es: 'No hay Content Security Policy', en: 'There is no Content Security Policy' },
     {
