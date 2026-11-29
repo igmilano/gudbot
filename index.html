@@ -50,8 +50,9 @@
           <li>Files that should not be public: <code>.env</code>, <code>.git</code>, backups and SQL dumps, logs, credentials, directory listings.</li>
           <li>Debug pages, admin and tool panels, and API internals left open by Laravel, PHP, WordPress, Next.js, Vite, Django, FastAPI and others.</li>
           <li>Security headers, HTTPS redirect, cookie flags, CORS and <code>security.txt</code>.</li>
+          <li>A Vite dev server in production, forms that post over plain http and scripts from hijacked CDNs.</li>
           <li>SPF, DMARC and CAA records.</li>
-          <li>API keys leaked in the home page and its own scripts.</li>
+          <li>API keys, tokens and database passwords leaked in the home page and its own scripts.</li>
           <li>How the site treats AI crawlers: <code>robots.txt</code>, server blocks, <code>llms.txt</code> and <code>sitemap.xml</code>.</li>
         </ul>
         <h2>How it works</h2>

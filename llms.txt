@@ -8,8 +8,9 @@ What a scan checks:
 - Framework and CMS leftovers for Laravel, PHP, WordPress, Next.js, Vite, Django and FastAPI: debug pages, logs, admin and tool panels, source maps.
 - Open API internals: GraphQL introspection, Swagger/OpenAPI docs, Spring actuator, Go pprof, metrics.
 - The home page's HTTPS redirect and security headers (CSP, HSTS, framing, `nosniff`, `Referrer-Policy`), cookie flags, CORS, version leaks and `security.txt`.
+- The home page's HTML: a Vite dev server in production, forms that post over plain http and scripts from hijacked CDNs such as polyfill.io.
 - DNS and email: SPF, DMARC and CAA records.
-- Keys leaked in the home page and up to 3 of its own JavaScript bundles (AWS, Stripe live, LLM providers, Google OAuth, private keys, Supabase service keys), and anonymous access to a Supabase or Firebase project named there.
+- Keys leaked in the home page and up to 3 of its own JavaScript bundles (AWS, Stripe live, LLM providers, Google OAuth, GitHub, Slack, SendGrid, private keys, Supabase service keys, database URLs with passwords, Slack and Discord webhooks), and anonymous access to a Supabase or Firebase project named there.
 - An informative section on AI crawlers: what `robots.txt` says to GPTBot, ClaudeBot, CCBot, Google-Extended, PerplexityBot and Bytespider, whether the server turns away GPTBot, ClaudeBot and PerplexityBot, and whether `/llms.txt` and `/sitemap.xml` exist.
 
 How it treats the scanned site and its data:
