@@ -288,6 +288,24 @@ describe('renderReport footer and controls', () => {
     vi.useRealTimers();
   });
 
+  it('copies every problem and improvement as one prompt for the agent', async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const el = render(state([{ id: 'env-file', status: 'fail', evidence: 'APP_KEY=zq9LEAKED' }, { id: 'hsts', status: 'fail' }]));
+    const button = el.querySelector<HTMLButtonElement>('.who button.all')!;
+    expect(button.textContent).toBe('Copiar todo para tu agente');
+    button.click();
+    const prompt = writeText.mock.calls[0][0];
+    expect(prompt).toMatch(/^GudBot revisó ejemplo\.com desde afuera\./);
+    expect(prompt).toContain(getCheck('hsts')!.title.es);
+    expect(prompt).not.toContain('zq9LEAKED');
+    await vi.waitFor(() => expect(button.textContent).toBe('Copiado'));
+  });
+
+  it('has no copy-all button when there is nothing to fix', () => {
+    expect(render(state([{ id: 'env-file', status: 'pass' }])).querySelector('button.all')).toBeNull();
+  });
+
   it('copies the generic fix when there is no snippet', () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

@@ -1,6 +1,7 @@
 import { botSvg } from '../../shared/bot';
 import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
 import { translate } from '../../shared/i18n';
+import { agentPrompt } from '../../shared/prompt';
 import type { Lang, ReportState, ServerId } from '../../shared/types';
 
 export type { ReportState };
@@ -38,16 +39,16 @@ function summary(state: ReportState, findings: Findings, tr: Tr): HTMLElement {
   return heading;
 }
 
-function copyButton(text: string, tr: Tr): HTMLButtonElement {
+function copyButton(text: string, tr: Tr, labelKey = 'copy'): HTMLButtonElement {
   const button = node('button');
-  const label = node('span', '', tr('copy'));
+  const label = node('span', '', tr(labelKey));
   button.type = 'button';
   add(button, label);
   let reset: ReturnType<typeof setTimeout> | undefined;
   const show = (key: string) => {
     label.textContent = tr(key);
     clearTimeout(reset);
-    reset = setTimeout(() => { label.textContent = tr('copy'); }, COPY_FEEDBACK_MS);
+    reset = setTimeout(() => { label.textContent = tr(labelKey); }, COPY_FEEDBACK_MS);
   };
   button.addEventListener('click', () => {
     const written = navigator.clipboard?.writeText(text);
@@ -107,6 +108,11 @@ export function renderReport(el: HTMLElement, state: ReportState, lang: Lang): v
   avatar.innerHTML = botSvg(state.bot);
   const words = node('div');
   add(words, summary(state, findings, tr), node('div', 'mono', metaLine(state, findings, tr)));
+  if (exposed.length + notes.length > 0) {
+    const all = copyButton(agentPrompt(state.host, state.server, findings, lang), tr, 'copy_all');
+    all.className = 'all';
+    add(words, all);
+  }
   add(who, avatar, words);
   add(sheet, who);
 

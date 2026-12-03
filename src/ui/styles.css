@@ -79,6 +79,7 @@ html, body { margin: 0; background: #2438e0; }
 .bx .who .say2 { margin: 0; font-family: 'Pixelify Sans', monospace; font-size: 29px; font-weight: 700; line-height: 1.02; }
 .bx .who .say2 em { font-style: normal; color: var(--hot); }
 .bx .who .mono { margin-top: 6px; opacity: .7; }
+.bx .who .all { margin-top: 12px; background: var(--yel); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 5px 12px; font-family: 'Pixelify Sans', monospace; font-size: 16px; font-weight: 700; }
 .bx .strip { display: grid; grid-template-columns: repeat(30, 1fr); gap: 4px; margin: 18px 0 0; }
 .bx .strip i { height: 12px; background: var(--ink); display: block; }
 .bx .strip i.x { background: var(--hot); }

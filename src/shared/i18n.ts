@@ -53,6 +53,8 @@ export const STRINGS: Record<string, L10n> = {
   copy: { es: 'Copiar', en: 'Copy' },
   copied: { es: 'Copiado', en: 'Copied' },
   copy_failed: { es: 'No se pudo copiar', en: "Couldn't copy" },
+  copy_all: { es: 'Copiar todo para tu agente', en: 'Copy all for your agent' },
+  agent_intro: { es: 'GudBot revisó {host} desde afuera. Arreglá esto en el código del sitio:', en: 'GudBot checked {host} from outside. Fix this in the site code:' },
   reason_timeout: { es: 'tardó demasiado', en: 'took too long' },
   reason_blocked: { es: 'bloqueado', en: 'blocked' },
   reason_unclear: { es: 'no se pudo saber', en: 'could not tell' },
