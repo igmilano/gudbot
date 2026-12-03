@@ -47,6 +47,15 @@ export function withSubject(text: string, entry: Entry): string {
   return entry.result.subject ? `${text} (${entry.result.subject})` : text;
 }
 
+/** The headline sentence about improvements, phrased as an addition when there are problems before it. */
+export function improvementsLine(findings: Findings, tr: Tr): string {
+  const n = findings.notes.length;
+  if (n === 0) return '';
+  const also = findings.exposed.length > 0;
+  if (n === 1) return tr(also ? 'also_improve_one' : 'can_improve_one');
+  return tr(also ? 'also_improve' : 'can_improve', { n });
+}
+
 export function metaLine(state: ReportState, findings: Findings, tr: Tr): string {
   const { security, unknown, passed } = findings;
   const detected = [...state.stacks.map(s => STACK_NAMES[s]), SERVER_NAMES[state.server]].filter(Boolean).join(' + ');

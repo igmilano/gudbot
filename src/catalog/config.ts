@@ -49,7 +49,7 @@ export const configChecks: Check[] = [
       caddy: 'http:// {\n\tredir https://{host}{uri} permanent\n}',
     },
   },
-  { ...missingHeader('hsts', { es: 'HSTS', en: 'HSTS' }, 'medium', { header: { name: 'strict-transport-security', regex: 'max-age\\s*=\\s*"?[1-9]' } },
+  { ...missingHeader('hsts', { es: 'HSTS', en: 'HSTS' }, 'info', { header: { name: 'strict-transport-security', regex: 'max-age\\s*=\\s*"?[1-9]' } },
     { es: 'Falta el header HSTS', en: 'The HSTS header is missing' },
     {
       es: 'Sin HSTS el navegador puede volver a entrar por http, y ahí alguien en la misma red puede espiar o desviar la visita.',
@@ -64,7 +64,7 @@ export const configChecks: Check[] = [
       apache: 'Header always set Strict-Transport-Security "max-age=31536000"',
       caddy: 'header Strict-Transport-Security "max-age=31536000"',
     }), skipOn: ['hsts-preloaded'] },
-  missingHeader('csp', { es: 'Content Security Policy', en: 'Content Security Policy' }, 'medium', { header: { name: 'content-security-policy', meta: true } },
+  missingHeader('csp', { es: 'Content Security Policy', en: 'Content Security Policy' }, 'info', { header: { name: 'content-security-policy', meta: true } },
     { es: 'No hay Content Security Policy', en: 'There is no Content Security Policy' },
     {
       es: 'Si alguien logra meter un script en tu página, nada le impide correrlo y robar sesiones o datos de tus usuarios.',
@@ -79,7 +79,7 @@ export const configChecks: Check[] = [
       apache: '# Step 1 / Paso 1\nHeader always set Content-Security-Policy-Report-Only "default-src \'self\'"',
       caddy: '# Step 1 / Paso 1\nheader Content-Security-Policy-Report-Only "default-src \'self\'"',
     }, true),
-  missingHeader('x-content-type', { es: 'X-Content-Type-Options', en: 'X-Content-Type-Options' }, 'low', { header: { name: 'x-content-type-options', regex: 'nosniff' } },
+  missingHeader('x-content-type', { es: 'X-Content-Type-Options', en: 'X-Content-Type-Options' }, 'info', { header: { name: 'x-content-type-options', regex: 'nosniff' } },
     { es: 'Falta X-Content-Type-Options', en: 'X-Content-Type-Options is missing' },
     {
       es: 'El navegador puede adivinar el tipo de un archivo y ejecutar como script algo que se subió como imagen o texto.',
@@ -94,7 +94,7 @@ export const configChecks: Check[] = [
       apache: 'Header always set X-Content-Type-Options "nosniff"',
       caddy: 'header X-Content-Type-Options "nosniff"',
     }),
-  missingHeader('frame-ancestors', { es: 'Protección contra iframes', en: 'Iframe protection' }, 'medium', { anyHeader: [
+  missingHeader('frame-ancestors', { es: 'Protección contra iframes', en: 'Iframe protection' }, 'info', { anyHeader: [
     { name: 'x-frame-options', regex: '^\\s*(?:deny|sameorigin)\\s*$' },
     { name: 'content-security-policy', regex: 'frame-ancestors' },
   ] },
@@ -112,7 +112,7 @@ export const configChecks: Check[] = [
       apache: 'Header always set X-Frame-Options "SAMEORIGIN"',
       caddy: 'header X-Frame-Options "SAMEORIGIN"',
     }, true),
-  missingHeader('referrer-policy', { es: 'Referrer-Policy', en: 'Referrer-Policy' }, 'low', { header: { name: 'referrer-policy' } },
+  missingHeader('referrer-policy', { es: 'Referrer-Policy', en: 'Referrer-Policy' }, 'info', { header: { name: 'referrer-policy' } },
     { es: 'Falta Referrer-Policy', en: 'Referrer-Policy is missing' },
     {
       es: 'Sin este header dependés de lo que haga cada navegador. Los más viejos mandan a otros sitios la dirección completa de tus páginas, con lo que traiga la URL.',
@@ -152,7 +152,7 @@ export const configChecks: Check[] = [
     name: { es: 'Versión del servidor', en: 'Server version' },
     section: 'security',
     stacks: ['*'],
-    severity: 'low',
+    severity: 'info',
     probe: { kind: 'header' },
     match: { failWhen: 'match', anyHeader: [{ name: 'server', regex: VERSION }, { name: 'x-powered-by', regex: VERSION }] },
     title: { es: 'El servidor dice qué versión usa', en: 'The server tells which version it runs' },

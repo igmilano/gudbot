@@ -40,8 +40,20 @@ describe('renderReport summary', () => {
 
   it('says it found nothing in sight and never claims the site is protected', () => {
     const el = render(state([{ id: 'env-file', status: 'pass' }, { id: 'caa', status: 'fail' }]));
-    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista. Hay 1 mejora posible.');
     expect(el.textContent).not.toMatch(/protegid/i);
+  });
+
+  it('counts only problems and mentions the improvements after them', () => {
+    const el = render(state([
+      { id: 'env-file', status: 'fail' },
+      { id: 'hsts', status: 'fail' },
+      { id: 'csp', status: 'fail' },
+    ]));
+    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. Hay 1 cosa a la vista. Y 2 mejoras posibles.');
+    expect(el.querySelector('.say2 em')?.textContent).toBe('1 cosa a la vista.');
+    expect(text(render(state([{ id: 'hsts', status: 'fail' }, { id: 'csp', status: 'fail' }]), 'en').querySelector('.say2')))
+      .toBe("I'm back from ejemplo.com. I found nothing exposed. There are 2 possible improvements.");
   });
 
   it('speaks English', () => {
@@ -113,7 +125,7 @@ describe('renderReport strip', () => {
 describe('renderReport findings', () => {
   it('opens fails sorted from critical to low with the fix for the detected server', () => {
     const el = render(state([
-      { id: 'x-content-type', status: 'fail' },
+      { id: 'metrics', status: 'fail' },
       { id: 'ds-store', status: 'fail' },
       { id: 'env-file', status: 'fail', evidence: 'APP_KEY=••••' },
       { id: 'svn-entries', status: 'fail' },
@@ -177,13 +189,24 @@ describe('renderReport findings', () => {
     expect(el.querySelectorAll('.item')).toHaveLength(0);
   });
 
-  it('keeps info-severity fails in a quiet group outside the summary', () => {
-    const el = render(state([{ id: 'security-txt', status: 'fail' }, { id: 'caa', status: 'fail' }]));
-    expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
-    const fold = [...el.querySelectorAll('details')].find(d => d.querySelector('summary')?.textContent?.includes('para tener en cuenta'));
-    expect(text(fold?.querySelector('summary'))).toMatch(/^2 para tener en cuenta/);
-    expect(fold?.textContent).toContain(getCheck('security-txt')!.title.es);
-    expect(el.querySelectorAll('.tag')).toHaveLength(0);
+  it('lists info-severity fails as open recommended improvements after the problems, with their fixes and no tag', () => {
+    const el = render(state([{ id: 'security-txt', status: 'fail' }, { id: 'env-file', status: 'fail' }, { id: 'hsts', status: 'fail' }]));
+    expect(el.querySelectorAll('details')).toHaveLength(0);
+    const children = [...el.querySelector('.sheet')!.children];
+    const heading = children.findIndex(c => c.classList.contains('sec'));
+    expect(text(children[heading])).toBe('Mejoras recomendadas');
+    const items = children.filter(c => c.classList.contains('item'));
+    expect(children.indexOf(items[0])).toBeLessThan(heading);
+    const improvements = items.slice(1);
+    expect(improvements.map(i => children.indexOf(i) > heading)).toEqual([true, true]);
+    expect(improvements.map(i => i.querySelector('.tag'))).toEqual([null, null]);
+    expect(improvements[0].textContent).toContain(getCheck('security-txt')!.title.es);
+    expect(improvements[1].querySelector('.code pre')?.textContent).toBe(getCheck('hsts')!.fix.nginx);
+    expect(improvements[1].querySelector('.code button')).not.toBeNull();
+  });
+
+  it.each(['hsts', 'csp', 'frame-ancestors', 'x-content-type', 'referrer-policy', 'version-leak'])('treats a missing %s as an improvement, not a problem', id => {
+    expect(getCheck(id)!.severity).toBe('info');
   });
 });
 

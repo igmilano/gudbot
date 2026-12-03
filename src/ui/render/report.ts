@@ -1,5 +1,5 @@
 import { botSvg } from '../../shared/bot';
-import { aiText, classify, metaLine, reasonText, SERVER_NAMES, withSubject, type Entry, type Tr } from '../../shared/findings';
+import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
 import { translate } from '../../shared/i18n';
 import type { Lang, ReportState, ServerId } from '../../shared/types';
 
@@ -19,17 +19,21 @@ function add(parent: Node, ...children: (Node | string)[]): void {
   for (const child of children) parent.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
 }
 
-function summary(state: ReportState, exposed: number, mostlyUnseen: boolean, tr: Tr): HTMLElement {
+function summary(state: ReportState, findings: Findings, tr: Tr): HTMLElement {
+  const { mostlyUnseen } = findings;
+  const exposed = findings.exposed.length;
+  const improvements = improvementsLine(findings, tr);
   const heading = node('h1', 'say2');
   heading.tabIndex = -1;
   add(heading, `${tr('back_from', { host: state.host })} `, node('br'));
   if (exposed === 0) {
-    add(heading, tr(mostlyUnseen ? 'saw_little' : 'found_none'));
+    add(heading, [tr(mostlyUnseen ? 'saw_little' : 'found_none'), improvements].filter(Boolean).join(' '));
     return heading;
   }
   const full = exposed === 1 ? tr('found_one') : tr('found_many', { n: exposed });
   const em = exposed === 1 ? tr('found_one_em') : tr('found_many_em', { n: exposed });
   add(heading, full.slice(0, full.length - em.length), node('em', '', em));
+  if (improvements) add(heading, ` ${improvements}`);
   if (mostlyUnseen) add(heading, ` ${tr('saw_little')}`);
   return heading;
 }
@@ -95,14 +99,14 @@ function fold(label: string, first: boolean, tr: Tr, children: HTMLElement[]): H
 export function renderReport(el: HTMLElement, state: ReportState, lang: Lang): void {
   const tr: Tr = (key, vars) => translate(lang, key, vars);
   const findings = classify(state.results);
-  const { security, exposed, notes, unknown, passed, ai, mostlyUnseen } = findings;
+  const { security, exposed, notes, unknown, passed, ai } = findings;
 
   const sheet = node('div', 'sheet');
   const who = node('div', 'who');
   const avatar = node('div', 'av');
   avatar.innerHTML = botSvg(state.bot);
   const words = node('div');
-  add(words, summary(state, exposed.length, mostlyUnseen, tr), node('div', 'mono', metaLine(state, findings, tr)));
+  add(words, summary(state, findings, tr), node('div', 'mono', metaLine(state, findings, tr)));
   add(who, avatar, words);
   add(sheet, who);
 
@@ -119,11 +123,11 @@ export function renderReport(el: HTMLElement, state: ReportState, lang: Lang): v
   }
 
   for (const e of exposed) add(sheet, item(e, state, lang, tr, true));
+  if (notes.length > 0) add(sheet, node('div', 'sec', tr('improvements')), ...notes.map(e => item(e, state, lang, tr, false)));
 
   const folds: [string, HTMLElement[]][] = [];
   if (unknown.length > 0) folds.push([tr('unverified', { n: unknown.length }), unknown.map(e => row(withSubject(e.check.name[lang], e), reasonText(e.result, tr)))]);
   if (passed.length > 0) folds.push([tr('fine', { n: passed.length }), passed.map(e => row(withSubject(e.check.name[lang], e)))]);
-  if (notes.length > 0) folds.push([tr('worth_a_look', { n: notes.length }), notes.map(e => item(e, state, lang, tr, false))]);
   folds.forEach(([label, children], i) => add(sheet, fold(label, i === 0, tr, children)));
 
   if (ai.length > 0) {

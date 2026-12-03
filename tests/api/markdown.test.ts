@@ -53,6 +53,15 @@ describe('reportMarkdown', () => {
     expect(md).toContain(getCheck('env-file')!.why.es);
   });
 
+  it('puts the improvements after the problems under the same group title as the page', () => {
+    const md = reportMarkdown({ ...REPORT, results: [...REPORT.results, { id: 'hsts', status: 'fail' }] }, 'es');
+    expect(md).toContain('Volví de ejemplo.com. Hay 1 cosa a la vista. Y 1 mejora posible.');
+    const heading = md.indexOf('## Mejoras recomendadas');
+    expect(heading).toBeGreaterThan(md.indexOf(getCheck('env-file')!.title.es));
+    expect(md.indexOf(`### ${getCheck('hsts')!.title.es}`)).toBeGreaterThan(heading);
+    expect(heading).toBeLessThan(md.indexOf('## 1 sin verificar'));
+  });
+
   it('never reads as clean when most checks could not be verified', () => {
     const md = reportMarkdown({ ...REPORT, results: [{ id: 'dmarc', status: 'unknown', reason: 'blocked' }] }, 'en');
     expect(md).toContain("I'm back from ejemplo.com. I couldn't see most of the site.");
