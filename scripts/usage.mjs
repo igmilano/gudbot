@@ -1,5 +1,5 @@
 // Prints how GudBot is being used, from the Workers Analytics Engine dataset the scan API writes to.
-// Needs CLOUDFLARE_ACCOUNT_ID and a CLOUDFLARE_API_TOKEN with the "Account Analytics: Read" permission.
+// Needs CLOUDFLARE_ACCOUNT_ID and a CLOUDFLARE_API_TOKEN with the "Account Analytics: Read" permission, in .env or the environment.
 // Usage: npm run usage [days]   (default 7)
 
 const DATASET = 'gudbot_usage';
@@ -8,7 +8,7 @@ const token = process.env.CLOUDFLARE_API_TOKEN;
 const days = Number(process.argv[2] ?? 7);
 
 if (!account || !token) {
-  console.error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Account Analytics: Read).');
+  console.error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Account Analytics: Read) in .env or the environment.');
   process.exit(1);
 }
 if (!Number.isInteger(days) || days < 1 || days > 90) {
