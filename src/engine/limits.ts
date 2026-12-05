@@ -56,7 +56,7 @@ export async function readStats(kv: KVLike, nowMs: number, headStart?: string): 
 }
 
 // One subscriber usually gets a whole IPv6 /64, so every address in it counts as the same client.
-function clientKey(ip: string): string {
+export function clientKey(ip: string): string {
   const groups = ip.includes(':') ? parseIpv6(ip) : null;
   return groups ? `${groups.slice(0, 4).map(g => g.toString(16)).join(':')}::/64` : ip;
 }
