@@ -5,6 +5,7 @@ import { normalizeHost, resolvePublic, sameSite, stripWww } from '../engine/guar
 import { admit, type Admission } from '../engine/limits';
 import { runHeaderChecks } from '../engine/run';
 import { signToken, type ScanClaims } from '../engine/token';
+import { logStart } from '../engine/usage';
 import { verifyTurnstile } from '../engine/turnstile';
 import { HOME_LIMIT, MAX_PATH_LENGTH, TOKEN_TTL_S } from '../shared/config';
 import type { Baseline, Env, StartOk } from '../shared/types';
@@ -94,6 +95,7 @@ async function scan(host: string, ip: string, admitted: Admitted, env: Env, deps
     skippedBundles: scripts.skipped,
     stats: admitted.stats,
   };
+  await logStart(env, ip, scanHost, stacks, server, body.headerResults);
   return json(body);
 }
 

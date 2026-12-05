@@ -8,6 +8,7 @@ import type { Env, StartOk } from '../../src/shared/types';
 import { dohFake } from '../helpers/doh';
 import { memoryKv } from '../helpers/kv';
 import { DOH_URL, fakeNet, memoryCache, turnstileReply, TURNSTILE_URL, type Handler } from '../helpers/net';
+import { memoryUsage } from '../helpers/usage';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');
 const IP = '203.0.113.7';
@@ -53,6 +54,19 @@ function startRequest(body: unknown, ip = IP): Request {
 const validBody = { host: 'ejemplo.com', turnstile: 'captcha-token' };
 
 describe('handleStart', () => {
+  it('logs the scan start and its failed header checks, not the address', async () => {
+    const { env, deps } = setup();
+    const usage = memoryUsage();
+    const res = await handleStart(startRequest(validBody), { ...env, USAGE: usage }, deps);
+    const body = (await res.json()) as StartOk;
+    const [start, ...fails] = usage.points;
+    expect(start.blobs).toEqual(['start', 'ejemplo.com', expect.stringMatching(/^[0-9a-f]{16}$/), 'laravel,php', body.server]);
+    expect(fails.map(p => p.blobs?.[3])).toEqual(body.headerResults.filter(r => r.status === 'fail').map(r => r.id));
+    expect(fails.length).toBeGreaterThan(0);
+    expect(JSON.stringify(usage.points)).not.toContain(IP);
+  });
+
+
   it('admits a scan and returns a verifiable token with the batch plan', async () => {
     const { env, deps, kv } = setup();
     const res = await handleStart(startRequest(validBody), env, deps);

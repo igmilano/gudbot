@@ -17,7 +17,7 @@ How it treats the scanned site and its data:
 
 - It only reads: `GET` and `HEAD` requests plus DNS-over-HTTPS lookups. It never sends `POST` requests, forms or malformed input.
 - It is a basic outside-in review, not an audit or a penetration test. A clean report does not mean a site is secure.
-- Secret values are never shown or stored; evidence is trimmed and masked. There are no accounts and no scan history.
+- Secret values are never shown or stored; evidence is trimmed and masked. There are no accounts. It logs each scanned domain, the detected stack and the ids of failed checks, with a one-way hash of the visitor's network instead of their IP, for usage stats and to stop abuse.
 - A report is stored only when the visitor clicks "Copy share link". It lasts 30 days under an unguessable `/r/<id>` link and holds only check ids and statuses, no evidence.
 - Only scan sites you own or are allowed to test.
 

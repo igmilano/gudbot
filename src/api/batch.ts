@@ -1,6 +1,7 @@
 import { planBatches } from '../catalog/index';
 import { runBatch } from '../engine/run';
 import { verifyToken } from '../engine/token';
+import { logFails } from '../engine/usage';
 import { TOKEN_TTL_S } from '../shared/config';
 import type { Env } from '../shared/types';
 import { clientIp, fail, json, readJsonObject, type Deps } from './http';
@@ -27,6 +28,7 @@ export async function handleBatch(req: Request, env: Env, deps: Deps): Promise<R
       { origin: `https://${claims.host}`, host: claims.host, base: claims.base, homeStatus: claims.homeStatus },
       deps.fetch,
     );
+    await logFails(env, claims.ip, claims.host, results);
     return json({ results });
   } catch {
     return fail(502, 'unreachable');

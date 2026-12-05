@@ -33,7 +33,7 @@ export interface Baseline { status: number; hash: string }
 export interface ReportState { host: string; stacks: StackId[]; server: ServerId; bot: number; results: CheckResult[]; skippedBundles: number }
 export interface StoredReport extends ReportState { createdAt: string }
 export interface Stats { day: string; used: number; total: number; limit: number; resetsAt: string }
-export interface Env { KV: KVNamespace; TURNSTILE_SECRET: string; TOKEN_SECRET: string; DAILY_HEAD_START?: string }
+export interface Env { KV: KVNamespace; TURNSTILE_SECRET: string; TOKEN_SECRET: string; DAILY_HEAD_START?: string; USAGE?: AnalyticsEngineDataset }
 export interface StartOk { token: string; host: string; page: string; stacks: StackId[]; server: ServerId; batches: number; bot: number;
   headerResults: CheckResult[]; bundles: string[]; skippedBundles: number; stats: Stats }
 export interface Backends {

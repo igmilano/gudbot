@@ -7,6 +7,7 @@ import { TOKEN_TTL_S } from '../../src/shared/config';
 import { memoryKv } from '../helpers/kv';
 import { dohFake } from '../helpers/doh';
 import { DOH_URL, fakeNet, memoryCache } from '../helpers/net';
+import { memoryUsage } from '../helpers/usage';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');
 const NOW_S = Math.floor(NOW / 1000);
@@ -47,6 +48,23 @@ describe('handleBatch', () => {
     const siteCalls = net.calls.filter(u => !u.startsWith(`${DOH_URL}?`));
     expect(siteCalls.length).toBeGreaterThan(0);
     expect(siteCalls.every(u => u.startsWith('https://ejemplo.com/') || u.startsWith('http://ejemplo.com/'))).toBe(true);
+  });
+
+  it('logs the failed checks of the batch for the token host', async () => {
+    const { env, deps } = setup();
+    const net = fakeNet({
+      [DOH_URL]: dohFake({ TXT: ['v=spf1 -all'] }),
+      'https://ejemplo.com/.env': () => new Response('APP_NAME=demo\nDB_PASSWORD=hunter2\n', { status: 200 }),
+      'https://ejemplo.com/': () => new Response('not found', { status: 404 }),
+    });
+    const usage = memoryUsage();
+    const token = await signToken(claims, SECRET);
+    const index = planBatches(claims.stacks, claims.host).findIndex(batch => batch.includes('env-file'));
+    const res = await handleBatch(batchRequest({ token, index }), { ...env, USAGE: usage }, { ...deps, fetch: net.fetch });
+    const { results } = (await res.json()) as { results: CheckResult[] };
+    const failed = results.filter(r => r.status === 'fail').map(r => r.id);
+    expect(usage.points.map(p => [p.blobs?.[0], p.blobs?.[1], p.blobs?.[3]])).toEqual(failed.map(id => ['fail', 'ejemplo.com', id]));
+    expect(failed.length).toBeGreaterThan(0);
   });
 
   it('records the batch in the cache with the token lifetime', async () => {
