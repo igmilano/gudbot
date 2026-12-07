@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Stats } from '../../src/shared/types';
+import { planBatches } from '../../src/catalog/index';
+import type { StartOk, Stats } from '../../src/shared/types';
 import type { Api, ApiError } from '../../src/ui/api';
 import { setLang } from '../../src/ui/i18n';
 import { loadTurnstile, mountApp } from '../../src/ui/main';
@@ -33,6 +34,21 @@ function fakeApi(): Api {
     runBatchCall: vi.fn(),
     fetchBundle: vi.fn(),
     probeBackends: vi.fn(),
+  };
+}
+
+function scanningApi(): Api {
+  const plan = planBatches([], 'ejemplo.com');
+  const started: StartOk = {
+    token: 'scan', host: 'ejemplo.com', page: 'https://ejemplo.com/', stacks: [], server: 'nginx', batches: plan.length, bot: 88,
+    headerResults: [], bundles: [], skippedBundles: 0, stats: { ...STATS, used: 89, total: 4831 },
+  };
+  return {
+    getStats: vi.fn(async () => STATS),
+    startScan: vi.fn(async () => started),
+    runBatchCall: vi.fn(async (_t: string, index: number) => ({ results: plan[index].map(id => ({ id, status: 'pass' as const })) })),
+    fetchBundle: vi.fn(async () => ({ text: '<html></html>', hasMap: false })),
+    probeBackends: vi.fn(async () => ({ results: [] })),
   };
 }
 
@@ -109,6 +125,26 @@ describe('Turnstile', () => {
 
     fake.solve('tok-2');
     expect(api.startScan).toHaveBeenLastCalledWith('ejemplo.com', 'tok-2');
+  });
+
+  it('sends another bot from the report without stopping at the home screen', async () => {
+    const fake = fakeTurnstile();
+    window.turnstile = fake.turnstile;
+    script.onload!(new Event('load'));
+    const api = scanningApi();
+    const root = await mount(api);
+    fake.solve('tok-1');
+    submit(root);
+    await vi.waitFor(() => expect(root.querySelector('.sheet')).not.toBeNull());
+    expect(fake.widgets.at(-1)!.box).toBe(root.querySelector('.ts'));
+
+    root.querySelector<HTMLInputElement>('.field.compact input')!.value = 'otro.com';
+    submit(root);
+    expect(api.startScan).toHaveBeenCalledTimes(1);
+    expect(send(root).getAttribute('aria-busy')).toBe('true');
+    fake.solve('tok-2');
+    expect(root.querySelector('.say')).toBeNull();
+    expect(api.startScan).toHaveBeenLastCalledWith('otro.com', 'tok-2');
   });
 
   it('explains when the verification script cannot load and keeps the button disabled', async () => {

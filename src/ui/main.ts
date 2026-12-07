@@ -78,6 +78,7 @@ const REPORT = `
     <input class="v" name="host" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button class="go" type="submit"><span></span></button>
   </form>
+  <div class="ts"></div>
   <div class="aside"></div>
   <div class="report"></div>
 </div>`;
@@ -310,7 +311,8 @@ function showReport(root: HTMLElement, client: Api, state: ReportState, source: 
   root.innerHTML = REPORT;
   const form = root.querySelector('form')!;
   const host = root.querySelector<HTMLInputElement>('input[name="host"]')!;
-  const button = root.querySelector('.go span')!;
+  const send = root.querySelector<HTMLButtonElement>('.go')!;
+  const button = send.querySelector('span')!;
   const aside = root.querySelector<HTMLElement>('.aside')!;
   const sheet = root.querySelector<HTMLElement>('.report')!;
   host.value = state.host;
@@ -339,8 +341,15 @@ function showReport(root: HTMLElement, client: Api, state: ReportState, source: 
     syncAside();
     renderReport(sheet, state, getLang());
   };
+  // The home screen explains an empty field, a spent quota and a missing verification script.
+  const submitSend = armSend(root.querySelector<HTMLElement>('.ts')!, send, () => {}, (token) => {
+    if (sharedReportId()) history.replaceState(null, '', '/');
+    submitHandler?.(host.value.trim(), token);
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    const exhausted = stats !== undefined && stats.used >= stats.limit;
+    if (host.value.trim() !== '' && !exhausted && !turnstileFailed) return submitSend();
     if (sharedReportId()) history.replaceState(null, '', '/');
     void mountHome(root, client, { host: host.value.trim(), stats, submit: true });
     root.querySelector<HTMLInputElement>('input[name="host"]')?.focus();

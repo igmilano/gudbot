@@ -138,6 +138,16 @@ describe('scan flow', () => {
     expect(root.querySelector<HTMLAnchorElement>('.top a.mark')?.getAttribute('href')).toBe('/');
   });
 
+  it('shows the spent quota on the home screen instead of sending another bot', async () => {
+    const api = fakeApi({ startScan: vi.fn(async () => ({ ...startOk(), stats: { ...STATS, used: 300 } })) });
+    const root = await mount(api);
+    submit(root);
+    await vi.waitFor(() => expect(root.querySelector('.sheet')).not.toBeNull());
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(root.querySelector('.hang')).not.toBeNull());
+    expect(api.startScan).toHaveBeenCalledTimes(1);
+  });
+
   it('sends another bot to the host typed on the report', async () => {
     const api = fakeApi();
     const root = await mount(api);

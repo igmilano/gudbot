@@ -161,9 +161,9 @@ describe('opening a shared link', () => {
     expect(api.getStats).not.toHaveBeenCalled();
 
     root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(root.querySelector('.hang')).not.toBeNull());
+    expect(root.querySelector('.run')).not.toBeNull();
     expect(location.pathname).toBe('/');
-    expect(root.querySelector<HTMLInputElement>('input[name="host"]')?.value).toBe('ejemplo.com');
+    expect(api.startScan).toHaveBeenCalledWith('ejemplo.com', '');
   });
 
   it('falls back to the home screen with a message for an unknown id', async () => {
