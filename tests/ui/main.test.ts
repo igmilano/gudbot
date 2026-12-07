@@ -130,6 +130,14 @@ describe('scan flow', () => {
     expect([api.startScan, api.runBatchCall, api.fetchBundle, api.getStats].map(f => vi.mocked(f).mock.calls.length)).toEqual(calls);
   });
 
+  it('links the logo to the home page on every screen', async () => {
+    const root = await mount(fakeApi());
+    expect(root.querySelector<HTMLAnchorElement>('.top a.mark')?.getAttribute('href')).toBe('/');
+    submit(root);
+    await vi.waitFor(() => expect(root.querySelector('.sheet')).not.toBeNull());
+    expect(root.querySelector<HTMLAnchorElement>('.top a.mark')?.getAttribute('href')).toBe('/');
+  });
+
   it('sends another bot to the host typed on the report', async () => {
     const api = fakeApi();
     const root = await mount(api);
