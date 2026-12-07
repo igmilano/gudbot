@@ -1,5 +1,5 @@
 {
-  "name": "nxo-gudbot",
+  "name": "gudbot",
   "private": true,
   "type": "module",
   "scripts": {
