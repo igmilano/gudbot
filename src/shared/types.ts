@@ -8,7 +8,8 @@ export type Probe =
   | { kind: 'header'; htmlOnly?: boolean }  // htmlOnly: skipped when the home is not an HTML page
   | { kind: 'dns'; record: 'SPF' | 'DMARC' | 'CAA' }
   | { kind: 'bundle' }
-  | { kind: 'backend'; provider: 'supabase' | 'firebase' };
+  | { kind: 'backend'; provider: 'supabase' | 'firebase' }
+  | { kind: 'version'; package: 'next' };
 export interface HeaderMatch { name: string; regex?: string; meta?: boolean }  // meta: a <meta http-equiv> in the page counts too
 export interface Match {
   failWhen: 'match' | 'no-match';
@@ -28,7 +29,10 @@ export interface Check {
   fix: { generic: L10n; nginx?: string; apache?: string; caddy?: string };
 }
 export type Status = 'fail' | 'pass' | 'unknown' | 'info';
-export interface CheckResult { id: string; status: Status; subject?: string; evidence?: string; reason?: 'timeout' | 'blocked' | 'ambiguous' }
+export interface CheckResult {
+  id: string; status: Status; subject?: string; evidence?: string; reason?: 'timeout' | 'blocked' | 'ambiguous';
+  severity?: Severity;                     // version checks only: the worst advisory found, over the check's default
+}
 export interface Baseline { status: number; hash: string }
 export interface ReportState { host: string; stacks: StackId[]; server: ServerId; bot: number; results: CheckResult[]; skippedBundles: number }
 export interface StoredReport extends ReportState { createdAt: string }

@@ -7,6 +7,7 @@ export interface Api {
   runBatchCall(token: string, index: number): Promise<{ results: CheckResult[] } | ApiError>;
   fetchBundle(token: string, url: string): Promise<{ text: string; hasMap: boolean } | ApiError>;
   probeBackends(token: string, backends: Backends): Promise<{ results: CheckResult[] } | ApiError>;
+  checkVersions(token: string, packages: { next: string }): Promise<{ results: CheckResult[] } | ApiError>;
 }
 
 export interface ReportApi {
@@ -71,6 +72,10 @@ export const api: Api = {
 
   probeBackends(token, backends) {
     return postJson<{ results: CheckResult[] }>('/api/scan/backend', { token, backends });
+  },
+
+  checkVersions(token, packages) {
+    return postJson<{ results: CheckResult[] }>('/api/scan/versions', { token, packages });
   },
 };
 

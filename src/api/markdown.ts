@@ -4,7 +4,8 @@ import type { Lang, ServerId, StoredReport } from '../shared/types';
 
 function item(entry: Entry, server: ServerId, lang: Lang, tr: Tr, heading: string): string[] {
   const { check } = entry;
-  const lines = [`${heading} ${withSubject(check.title[lang], entry)}`, '', check.why[lang], '', check.fix.generic[lang], ''];
+  const evidence = entry.result.evidence ? [entry.result.evidence, ''] : [];
+  const lines = [`${heading} ${withSubject(check.title[lang], entry)}`, '', check.why[lang], '', ...evidence, check.fix.generic[lang], ''];
   const snippet = server === 'unknown' ? undefined : check.fix[server];
   if (snippet) lines.push(`${tr('fix_for', { server: SERVER_NAMES[server]! })}:`, '', '```', snippet, '```', '');
   return lines;

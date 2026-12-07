@@ -34,6 +34,7 @@ function fakeApi(): Api {
     runBatchCall: vi.fn(),
     fetchBundle: vi.fn(),
     probeBackends: vi.fn(),
+    checkVersions: vi.fn(),
   };
 }
 
@@ -49,6 +50,7 @@ function scanningApi(): Api {
     runBatchCall: vi.fn(async (_t: string, index: number) => ({ results: plan[index].map(id => ({ id, status: 'pass' as const })) })),
     fetchBundle: vi.fn(async () => ({ text: '<html></html>', hasMap: false })),
     probeBackends: vi.fn(async () => ({ results: [] })),
+    checkVersions: vi.fn(async () => ({ results: [] })),
   };
 }
 

@@ -24,7 +24,7 @@ const STACK_NAMES: Record<StackId, string> = {
 export const SERVER_NAMES: Record<ServerId, string | undefined> = { nginx: 'nginx', apache: 'Apache', caddy: 'Caddy', unknown: undefined };
 
 export function severity(entry: Entry): Severity {
-  return entry.check.severity;
+  return entry.result.severity ?? entry.check.severity;
 }
 
 function bySeverity(a: Entry, b: Entry): number {

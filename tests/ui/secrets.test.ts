@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getCheck } from '../../src/catalog';
 import { secretsChecks } from '../../src/catalog/secrets';
 import { MAX_BACKEND_NAMES } from '../../src/shared/config';
-import { findBackends, findSecrets } from '../../src/ui/secrets';
+import { findBackends, findNextVersion, findSecrets } from '../../src/ui/secrets';
 
 function b64url(text: string): string {
   return Buffer.from(text).toString('base64url');
@@ -240,5 +240,17 @@ describe('findBackends', () => {
 
   it('returns nothing when the text declares no backend', () => {
     expect(findBackends('console.log("hello")')).toEqual({});
+  });
+});
+
+describe('findNextVersion', () => {
+  it('reads the version Next.js sets on window.next, in either router', () => {
+    expect(findNextVersion('r()}window.next={version:"15.5.27",appDir:!0},("function"')).toBe('15.5.27');
+    expect(findNextVersion('window.next = {version: "14.3.0-canary.87", router: r}')).toBe('14.3.0-canary.87');
+  });
+
+  it('ignores anything that is not a strict version', () => {
+    expect(findNextVersion('window.next={version:"15.5.27<img>"}')).toBeUndefined();
+    expect(findNextVersion('t.version="19.2.0-canary-0bdb9206-20250818"')).toBeUndefined();
   });
 });

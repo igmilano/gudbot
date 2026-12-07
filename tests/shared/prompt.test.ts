@@ -28,6 +28,13 @@ describe('agentPrompt', () => {
     expect(prompt.endsWith('```')).toBe(true);
   });
 
+  it('includes the version evidence and files the check under its result severity', () => {
+    const evidence = '15.5.27 → 15.5.29 · GHSA-2464-fhr4-w9xw';
+    const findings = classify([{ id: 'next-cve', status: 'fail', severity: 'low', evidence }, { id: 'supabase-bucket-list', status: 'fail' }]);
+    expect(findings.exposed.map(e => e.check.id)).toEqual(['supabase-bucket-list', 'next-cve']);
+    expect(agentPrompt('ejemplo.com', 'unknown', findings, 'en')).toContain(`${getCheck('next-cve')!.why.en}\n${evidence}\n`);
+  });
+
   it('leaves out evidence that can hold secrets', () => {
     const prompt = agentPrompt('ejemplo.com', 'nginx', classify(RESULTS), 'es');
     expect(prompt).not.toContain('zq9LEAKED');

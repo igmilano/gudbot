@@ -27,6 +27,7 @@ function fakeApi(overrides: Partial<Api> = {}): Api {
     runBatchCall: vi.fn(async (_token: string, index: number) => ({ results: batchResults(index) })),
     fetchBundle: vi.fn(async () => ({ text: '<html></html>', hasMap: false })),
     probeBackends: vi.fn(async () => ({ results: [] })),
+    checkVersions: vi.fn(async () => ({ results: [] })),
     ...overrides,
   };
 }
@@ -147,6 +148,24 @@ describe('runScan', () => {
     expect(urls).toHaveLength(MAX_BUNDLES + 1);
     expect(urls).toEqual(['https://ejemplo.com/', ...own.slice(0, MAX_BUNDLES)]);
     expect(events.at(-1)).toEqual({ type: 'done', skippedBundles: 6 });
+  });
+
+  it('checks the Next.js version found in the bundles and marks it unverified when that fails', async () => {
+    const checked: CheckResult[] = [{ id: 'next-cve', status: 'fail', severity: 'critical', evidence: '15.5.27 → 15.5.28 · GHSA-2464-fhr4-w9xw' }];
+    const bundle = { text: 'window.next={version:"15.5.27",appDir:!0}', hasMap: false };
+    const api = fakeApi({ fetchBundle: vi.fn(async () => bundle), checkVersions: vi.fn(async () => ({ results: checked })) });
+    const events = await scan(api);
+    expect(api.checkVersions).toHaveBeenCalledWith('tok', { next: '15.5.27' });
+    expect(byType(events, 'results').at(-1)?.results).toEqual(checked);
+
+    const down = fakeApi({ fetchBundle: vi.fn(async () => bundle), checkVersions: vi.fn(async (): Promise<ApiError> => ({ error: 'unreachable' })) });
+    expect(byType(await scan(down), 'results').at(-1)?.results).toEqual([{ id: 'next-cve', status: 'unknown', reason: 'timeout' }]);
+  });
+
+  it('skips the version check when no Next.js version shows up', async () => {
+    const api = fakeApi();
+    await scan(api);
+    expect(api.checkVersions).not.toHaveBeenCalled();
   });
 
   it('probes the backends once when the texts reveal one', async () => {

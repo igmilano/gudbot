@@ -2,7 +2,7 @@ import { CATALOG, planBatches } from '../catalog/index';
 import { MAX_BACKEND_NAMES, MAX_BUNDLES, TOKEN_TTL_S } from '../shared/config';
 import type { Backends, CheckResult, ServerId, StackId, StartOk, Stats } from '../shared/types';
 import type { Api, ApiError } from './api';
-import { findBackends, findSecrets } from './secrets';
+import { findBackends, findNextVersion, findSecrets } from './secrets';
 
 export type ScanEvent =
   | { type: 'started'; token: string; host: string; stacks: StackId[]; server: ServerId; batches: number; bot: number; headerResults: CheckResult[]; stats: Stats }
@@ -191,10 +191,19 @@ async function scan(host: string, turnstile: string, api: Api, within: Within, o
   on({ type: 'results', results: bundleResults(fetched.texts, start.bundles.length + start.skippedBundles > 0) });
 
   const backends = mergeBackends(fetched.texts);
-  if (backends.supabase || backends.firebase) {
-    const probed = await within(api.probeBackends(token, backends));
-    on({ type: 'results', results: isError(probed) ? unverifiedBackends(backends) : probed.results });
-  }
+  const next = fetched.texts.map(t => findNextVersion(t.text)).find(Boolean);
+  await Promise.all([
+    (async () => {
+      if (!backends.supabase && !backends.firebase) return;
+      const probed = await within(api.probeBackends(token, backends));
+      on({ type: 'results', results: isError(probed) ? unverifiedBackends(backends) : probed.results });
+    })(),
+    (async () => {
+      if (!next) return;
+      const checked = await within(api.checkVersions(token, { next }));
+      on({ type: 'results', results: isError(checked) ? timedOut(['next-cve']) : checked.results });
+    })(),
+  ]);
 
   on({ type: 'done', skippedBundles });
 }

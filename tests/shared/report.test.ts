@@ -20,6 +20,18 @@ describe('shareableResults', () => {
     expect(shareableResults(results)).toEqual(results);
   });
 
+  it('keeps the severity and the evidence of version checks only', () => {
+    const version: CheckResult = { id: 'next-cve', status: 'fail', severity: 'critical', evidence: '15.5.27 → 15.5.29 · GHSA-2464-fhr4-w9xw' };
+    expect(shareableResults([version, { id: 'env-file', status: 'fail', severity: 'critical' }]))
+      .toEqual([version, { id: 'env-file', status: 'fail' }]);
+    expect(parseShareRequest({ results: [version], skippedBundles: 0 })).toEqual({ results: [version], skippedBundles: 0 });
+    for (const bad of [
+      { id: 'env-file', status: 'fail', severity: 'critical' },
+      { id: 'next-cve', status: 'fail', severity: 'urgent' },
+      { id: 'next-cve', status: 'fail', evidence: '15.5.27 → 15.5.29 · visit evil.example' },
+    ]) expect(parseShareRequest({ results: [bad], skippedBundles: 0 })).toBeNull();
+  });
+
   it('keeps one result per check, the worst one, in first-seen order', () => {
     expect(shareableResults([
       { id: 'supabase-table-readable', subject: 'profiles', status: 'pass' },

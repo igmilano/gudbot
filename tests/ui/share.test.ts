@@ -26,6 +26,7 @@ function fakeApi(): Api {
     })),
     fetchBundle: vi.fn(async () => ({ text: '<html></html>', hasMap: false })),
     probeBackends: vi.fn(async () => ({ results: [] })),
+    checkVersions: vi.fn(async () => ({ results: [] })),
   };
 }
 

@@ -11,6 +11,7 @@ import { laravelChecks } from './laravel';
 import { pageChecks } from './page';
 import { pythonChecks } from './python';
 import { secretsChecks } from './secrets';
+import { versionChecks } from './versions';
 import { spaChecks } from './spa';
 import { wordpressChecks } from './wordpress';
 
@@ -27,6 +28,7 @@ export const CATALOG: Check[] = [
   ...aiChecks,
   ...secretsChecks,
   ...backendChecks,
+  ...versionChecks,
 ];
 
 const byId = new Map(CATALOG.map(c => [c.id, c]));

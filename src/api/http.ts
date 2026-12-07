@@ -7,7 +7,7 @@ export interface Deps {
 type ApiError =
   | 'invalid_host' | 'captcha' | 'private_host' | 'rate_ip' | 'cooldown' | 'quota'
   | 'unreachable' | 'redirect' | 'replay' | 'token' | 'expired' | 'ip' | 'index' | 'unavailable' | 'backends' | 'url'
-  | 'report';
+  | 'report' | 'packages';
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(body, { status, headers });

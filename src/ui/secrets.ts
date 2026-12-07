@@ -1,6 +1,7 @@
 import { MAX_BACKEND_NAMES } from '../shared/config';
 import { BACKEND_NAME, jwtRole } from '../shared/keys';
 import type { Backends } from '../shared/types';
+import { VERSION } from '../shared/versions';
 
 // user:password@host, skipping template placeholders such as ${user} and a database on the developer's own machine.
 const DATABASE_URL = new RegExp(
@@ -26,6 +27,8 @@ const SECRET_PATTERNS: { id: string; find: (text: string) => string | undefined 
   { id: 'secret-webhook', find: first(/https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{60,72}/) },
 ];
 
+// Next.js sets this global in its client runtime, in both the app and the pages router.
+const NEXT_VERSION = /window\.next\s?=\s?\{version:\s?"([0-9][0-9A-Za-z.-]{4,80})"/;
 const NEXT_DATA_KEY = /"([A-Za-z0-9_]{1,100})":"[^"]/g;
 const SECRET_KEY_SUFFIXES = ['SECRET', 'PASSWORD', 'PRIVATE_KEY'];
 
@@ -119,4 +122,9 @@ export function findBackends(text: string): Backends {
     };
   }
   return backends;
+}
+
+export function findNextVersion(text: string): string | undefined {
+  const version = NEXT_VERSION.exec(text)?.[1];
+  return version !== undefined && VERSION.test(version) ? version : undefined;
 }
