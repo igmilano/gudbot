@@ -1,6 +1,7 @@
 import { getCheck } from '../../catalog/index';
 import { botSvg } from '../../shared/bot';
 import { t } from '../i18n';
+import { setPixelText } from './digits';
 
 export function batchPath(plan: string[][], index: number): string | undefined {
   const id = plan[index]?.[0];
@@ -24,9 +25,9 @@ export function renderProgress(el: HTMLElement, host: string, done: number, tota
     else track += '<i></i>';
   }
   el.querySelector('.trk')!.innerHTML = track;
-  el.querySelector('.now')!.textContent = total === 0
+  setPixelText(el.querySelector('.now')!, total === 0
     ? t('progress_leaving', { host })
-    : t('progress_batch', { n: at + 1, total, host });
+    : t('progress_batch', { n: at + 1, total, host }));
   const line = el.querySelector<HTMLElement>('.path')!;
   line.textContent = path ?? '';
   line.hidden = !path;

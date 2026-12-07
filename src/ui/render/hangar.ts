@@ -1,6 +1,7 @@
 import type { Stats } from '../../shared/types';
 import { DAILY_LIMIT } from '../../shared/config';
 import { botSvg, rng } from '../../shared/bot';
+import { setPixelText } from './digits';
 import { formatCountdown, formatNumber, formatReset, getLang, t } from '../i18n';
 
 const HOP_SHARE = 0.22;
@@ -46,7 +47,7 @@ export function renderHangar(el: HTMLElement, stats: Stats | null): void {
     ? formatCountdown(Date.parse(stats.resetsAt) - Date.now(), lang)
     : left === 1 ? t('left_one') : t('left', { n: formatNumber(left, lang) });
 
-  heading.textContent = status;
+  setPixelText(heading, status);
   total.textContent = stats.total === 1 ? t('total_one') : t('total', { n: formatNumber(stats.total, lang) });
   grid.setAttribute('aria-label', status);
   grid.innerHTML = slots(stats.limit, used, left > 0);

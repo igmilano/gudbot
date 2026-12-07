@@ -3,6 +3,7 @@ import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES,
 import { translate } from '../../shared/i18n';
 import { agentPrompt } from '../../shared/prompt';
 import type { Lang, ReportState, ServerId } from '../../shared/types';
+import { pixelText } from './digits';
 
 export type { ReportState };
 
@@ -28,13 +29,15 @@ function summary(state: ReportState, findings: Findings, tr: Tr): HTMLElement {
   heading.tabIndex = -1;
   add(heading, `${tr('back_from', { host: state.host })} `, node('br'));
   if (exposed === 0) {
-    add(heading, [tr(mostlyUnseen ? 'saw_little' : 'found_none'), improvements].filter(Boolean).join(' '));
+    add(heading, ...pixelText([tr(mostlyUnseen ? 'saw_little' : 'found_none'), improvements].filter(Boolean).join(' ')));
     return heading;
   }
   const full = exposed === 1 ? tr('found_one') : tr('found_many', { n: exposed });
   const em = exposed === 1 ? tr('found_one_em') : tr('found_many_em', { n: exposed });
-  add(heading, full.slice(0, full.length - em.length), node('em', '', em));
-  if (improvements) add(heading, ` ${improvements}`);
+  const emphasis = node('em');
+  add(emphasis, ...pixelText(em));
+  add(heading, ...pixelText(full.slice(0, full.length - em.length)), emphasis);
+  if (improvements) add(heading, ...pixelText(` ${improvements}`));
   if (mostlyUnseen) add(heading, ` ${tr('saw_little')}`);
   return heading;
 }
