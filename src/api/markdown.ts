@@ -1,4 +1,4 @@
-import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, withSubject, type Entry, type Tr } from '../shared/findings';
+import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, withSubject, type Entry, type Tr } from '../shared/findings';
 import { translate } from '../shared/i18n';
 import type { Lang, ServerId, StoredReport } from '../shared/types';
 
@@ -27,7 +27,7 @@ export function reportMarkdown(report: StoredReport, lang: Lang): string {
     metaLine(report, findings, tr), '',
     tr('shared_saved', { date: `${date} UTC` }), '',
   ];
-  for (const e of exposed) lines.push(...item(e, report.server, lang, tr, `## [${tr(`sev_${e.check.severity}`)}]`));
+  for (const e of exposed) lines.push(...item(e, report.server, lang, tr, `## [${tr(`sev_${severity(e)}`)}]`));
   if (notes.length > 0) {
     lines.push(`## ${tr('improvements')}`, '');
     for (const e of notes) lines.push(...item(e, report.server, lang, tr, '###'));

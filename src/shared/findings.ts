@@ -23,8 +23,12 @@ const STACK_NAMES: Record<StackId, string> = {
 };
 export const SERVER_NAMES: Record<ServerId, string | undefined> = { nginx: 'nginx', apache: 'Apache', caddy: 'Caddy', unknown: undefined };
 
+export function severity(entry: Entry): Severity {
+  return entry.check.severity;
+}
+
 function bySeverity(a: Entry, b: Entry): number {
-  return SEVERITY_ORDER.indexOf(a.check.severity) - SEVERITY_ORDER.indexOf(b.check.severity);
+  return SEVERITY_ORDER.indexOf(severity(a)) - SEVERITY_ORDER.indexOf(severity(b));
 }
 
 export function classify(results: CheckResult[]): Findings {
@@ -35,8 +39,8 @@ export function classify(results: CheckResult[]): Findings {
   const security = entries.filter(e => e.check.section === 'security' && e.result.status !== 'info');
   const ai = entries.filter(e => e.check.section === 'ai' && (e.result.status === 'info' || e.result.status === 'unknown'));
   const isFail = (e: Entry) => e.result.status === 'fail';
-  const exposed = security.filter(e => isFail(e) && e.check.severity !== 'info').sort(bySeverity);
-  const notes = security.filter(e => isFail(e) && e.check.severity === 'info');
+  const exposed = security.filter(e => isFail(e) && severity(e) !== 'info').sort(bySeverity);
+  const notes = security.filter(e => isFail(e) && severity(e) === 'info');
   const unknown = security.filter(e => e.result.status === 'unknown');
   const passed = security.filter(e => e.result.status === 'pass');
   const mostlyUnseen = unknown.length > 0 && unknown.length >= passed.length;

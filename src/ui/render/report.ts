@@ -1,5 +1,5 @@
 import { botSvg } from '../../shared/bot';
-import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
+import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
 import { translate } from '../../shared/i18n';
 import { agentPrompt } from '../../shared/prompt';
 import type { Lang, ReportState, ServerId } from '../../shared/types';
@@ -74,7 +74,7 @@ function fixBlock(entry: Entry, server: ServerId, lang: Lang, tr: Tr): HTMLEleme
 function item(entry: Entry, state: ReportState, lang: Lang, tr: Tr, tagged: boolean): HTMLElement {
   const el = node('div', 'item');
   const head = node('div', 't');
-  if (tagged) add(head, node('span', entry.check.severity === 'critical' ? 'tag' : 'tag o', tr(`sev_${entry.check.severity}`)));
+  if (tagged) add(head, node('span', severity(entry) === 'critical' ? 'tag' : 'tag o', tr(`sev_${severity(entry)}`)));
   add(head, withSubject(entry.check.title[lang], entry));
   add(el, head, node('p', '', entry.check.why[lang]));
   if (entry.result.evidence) add(el, node('p', 'mono', entry.result.evidence));
