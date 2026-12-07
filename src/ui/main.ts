@@ -140,6 +140,36 @@ function renderTurnstile(): void {
   });
 }
 
+// A click before the Turnstile token arrives is kept and sent as soon as it does.
+function armSend(box: HTMLElement, send: HTMLButtonElement, updateSend: () => void, go: (token: string) => void): () => void {
+  let waiting = false;
+  const setWaiting = (on: boolean) => {
+    waiting = on;
+    send.classList.toggle('busy', on);
+    send.setAttribute('aria-busy', String(on));
+  };
+  const launch = () => {
+    setWaiting(false);
+    const token = turnstileToken;
+    releaseTurnstile();
+    updateSend();
+    go(token);
+  };
+  turnstileTarget = {
+    box,
+    onChange: () => {
+      updateSend();
+      if (waiting && turnstileToken && !send.disabled) launch();
+    },
+  };
+  renderTurnstile();
+  return () => {
+    if (send.disabled) return;
+    if (turnstileRequired && !turnstileToken) return setWaiting(true);
+    launch();
+  };
+}
+
 function errorText(error: ApiError): string {
   const wait = error.retryAfterS;
   switch (error.error) {
@@ -187,7 +217,6 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   let stats: Stats | null = null;
   let statsSettled = false;
   let errorAction: HTMLButtonElement | undefined;
-  let waiting = false;
 
   const updateSend = () => {
     const exhausted = stats !== null && stats.used >= stats.limit;
@@ -238,24 +267,8 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
   host.addEventListener('input', updateSend);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (send.disabled) return;
-    if (turnstileRequired && !turnstileToken) return setWaiting(true);
-    launch();
+    submitSend();
   });
-
-  // A click before the Turnstile token arrives is kept and sent as soon as it does.
-  const setWaiting = (on: boolean) => {
-    waiting = on;
-    send.classList.toggle('busy', on);
-    send.setAttribute('aria-busy', String(on));
-  };
-  const launch = () => {
-    setWaiting(false);
-    const token = turnstileToken;
-    releaseTurnstile();
-    updateSend();
-    submitHandler?.(host.value.trim(), token);
-  };
 
   const showStats = (next: Stats | null) => {
     stats = next;
@@ -282,14 +295,7 @@ export async function mountHome(root: HTMLElement, client: Pick<Api, 'getStats'>
 
   sendBot.innerHTML = botSvg(options.stats?.used ?? 0, { ink: true });
   applyTexts();
-  turnstileTarget = {
-    box: root.querySelector<HTMLElement>('.ts')!,
-    onChange: () => {
-      updateSend();
-      if (waiting && turnstileToken && !send.disabled) launch();
-    },
-  };
-  renderTurnstile();
+  const submitSend = armSend(root.querySelector<HTMLElement>('.ts')!, send, updateSend, token => submitHandler?.(host.value.trim(), token));
   if (options.stats) showStats(options.stats);
   else await loadStats();
   if (options.submit) form.requestSubmit();
