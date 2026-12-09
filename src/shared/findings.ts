@@ -60,6 +60,11 @@ export function improvementsLine(findings: Findings, tr: Tr): string {
   return tr(also ? 'also_improve' : 'can_improve', { n });
 }
 
+/** The sentence that keeps a mostly unseen report from reading as a clean one, or '' when most of it was seen. */
+export function unseenLine(findings: Findings, tr: Tr): string {
+  return findings.mostlyUnseen ? tr('saw_little') : '';
+}
+
 export function metaLine(state: ReportState, findings: Findings, tr: Tr): string {
   const { security, unknown, passed } = findings;
   const detected = [...state.stacks.map(s => STACK_NAMES[s]), SERVER_NAMES[state.server]].filter(Boolean).join(' + ');

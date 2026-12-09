@@ -1,4 +1,4 @@
-import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, withSubject, type Entry, type Tr } from '../shared/findings';
+import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, unseenLine, withSubject, type Entry, type Tr } from '../shared/findings';
 import { translate } from '../shared/i18n';
 import type { Lang, ServerId, StoredReport } from '../shared/types';
 
@@ -15,11 +15,12 @@ function item(entry: Entry, server: ServerId, lang: Lang, tr: Tr, heading: strin
 export function reportMarkdown(report: StoredReport, lang: Lang): string {
   const tr: Tr = (key, vars) => translate(lang, key, vars);
   const findings = classify(report.results);
-  const { exposed, notes, unknown, passed, ai, mostlyUnseen } = findings;
+  const { exposed, notes, unknown, passed, ai } = findings;
   const count = exposed.length === 1 ? tr('found_one') : tr('found_many', { n: exposed.length });
+  const unseen = unseenLine(findings, tr);
   const found = (exposed.length === 0
-    ? [tr(mostlyUnseen ? 'saw_little' : 'found_none'), improvementsLine(findings, tr)]
-    : [count, improvementsLine(findings, tr), mostlyUnseen ? tr('saw_little') : '']).filter(Boolean).join(' ');
+    ? [unseen || tr('found_none'), improvementsLine(findings, tr)]
+    : [count, improvementsLine(findings, tr), unseen]).filter(Boolean).join(' ');
   const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(report.createdAt));
 
   const lines = [

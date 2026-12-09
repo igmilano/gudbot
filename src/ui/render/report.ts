@@ -1,5 +1,5 @@
 import { botSvg } from '../../shared/bot';
-import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
+import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, unseenLine, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
 import { translate } from '../../shared/i18n';
 import { agentPrompt } from '../../shared/prompt';
 import type { Lang, ReportState, ServerId } from '../../shared/types';
@@ -22,14 +22,14 @@ function add(parent: Node, ...children: (Node | string)[]): void {
 }
 
 function summary(state: ReportState, findings: Findings, tr: Tr): HTMLElement {
-  const { mostlyUnseen } = findings;
   const exposed = findings.exposed.length;
   const improvements = improvementsLine(findings, tr);
+  const unseen = unseenLine(findings, tr);
   const heading = node('h1', 'say2');
   heading.tabIndex = -1;
   add(heading, `${tr('back_from', { host: state.host })} `, node('br'));
   if (exposed === 0) {
-    add(heading, ...pixelText([tr(mostlyUnseen ? 'saw_little' : 'found_none'), improvements].filter(Boolean).join(' ')));
+    add(heading, ...pixelText([unseen || tr('found_none'), improvements].filter(Boolean).join(' ')));
     return heading;
   }
   const full = exposed === 1 ? tr('found_one') : tr('found_many', { n: exposed });
@@ -38,7 +38,7 @@ function summary(state: ReportState, findings: Findings, tr: Tr): HTMLElement {
   add(emphasis, ...pixelText(em));
   add(heading, ...pixelText(full.slice(0, full.length - em.length)), emphasis);
   if (improvements) add(heading, ...pixelText(` ${improvements}`));
-  if (mostlyUnseen) add(heading, ` ${tr('saw_little')}`);
+  if (unseen) add(heading, ` ${unseen}`);
   return heading;
 }
 
