@@ -1,3 +1,4 @@
+import { USER_AGENT_MARK } from '../shared/config';
 import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, unseenLine, withSubject, type Entry, type Tr } from '../shared/findings';
 import { translate } from '../shared/i18n';
 import type { Lang, ServerId, StoredReport } from '../shared/types';
@@ -29,6 +30,10 @@ export function reportMarkdown(report: StoredReport, lang: Lang): string {
     metaLine(report, findings, tr), '',
     tr('shared_saved', { date: `${date} UTC` }), '',
   ];
+  if (findings.siteBlocked) {
+    const steps = [tr('let_in_rule', { ua: `\`${USER_AGENT_MARK}\`` }), tr('let_in_send'), tr('let_in_remove')];
+    lines.push(`## ${tr('let_in')}`, '', ...steps.map((step, i) => `${i + 1}. ${step}`), '');
+  }
   for (const e of exposed) lines.push(...item(e, report.server, lang, tr, `## [${tr(`sev_${severity(e)}`)}]`));
   if (notes.length > 0) {
     lines.push(`## ${tr('improvements')}`, '');

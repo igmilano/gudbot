@@ -13,7 +13,9 @@ export const DAILY_LIMIT = 300;
 export const BUNDLE_LIMIT = 524288;
 export const MAX_BUNDLES = 3;
 export const MAX_BACKEND_NAMES = 15;
-export const USER_AGENT = 'gudbot/1.0 (+https://nxo-gudbot.pages.dev)';
+// Site owners allowlist the bot by this prefix, so it must not change between versions.
+export const USER_AGENT_MARK = 'gudbot/';
+export const USER_AGENT = `${USER_AGENT_MARK}1.0 (+https://nxo-gudbot.pages.dev)`;
 export const HOME_LIMIT = 65536;
 export const MAX_PATH_LENGTH = 512;
 export const REPORT_TTL_S = 30 * 86400;

@@ -1,4 +1,5 @@
 import { botSvg } from '../../shared/bot';
+import { USER_AGENT_MARK } from '../../shared/config';
 import { aiText, classify, improvementsLine, metaLine, reasonText, SERVER_NAMES, severity, unseenLine, withSubject, type Entry, type Findings, type Tr } from '../../shared/findings';
 import { translate } from '../../shared/i18n';
 import { agentPrompt } from '../../shared/prompt';
@@ -40,6 +41,17 @@ function summary(state: ReportState, findings: Findings, tr: Tr): HTMLElement {
   if (improvements) add(heading, ...pixelText(` ${improvements}`));
   if (unseen) add(heading, ` ${unseen}`);
   return heading;
+}
+
+function letIn(tr: Tr): HTMLElement {
+  const el = node('div', 'item let');
+  const rule = node('li');
+  const [before, after] = tr('let_in_rule').split('{ua}');
+  add(rule, before, node('code', '', USER_AGENT_MARK), after);
+  const steps = node('ol');
+  add(steps, rule, node('li', '', tr('let_in_send')), node('li', '', tr('let_in_remove')));
+  add(el, node('div', 't', tr('let_in')), steps);
+  return el;
 }
 
 function copyButton(text: string, tr: Tr, labelKey = 'copy'): HTMLButtonElement {
@@ -118,6 +130,7 @@ export function renderReport(el: HTMLElement, state: ReportState, lang: Lang): v
   }
   add(who, avatar, words);
   add(sheet, who);
+  if (findings.siteBlocked) add(sheet, letIn(tr));
 
   if (security.length > 0) {
     const strip = node('div', 'strip');

@@ -15,6 +15,9 @@ const render = (s: ReportState, lang: 'es' | 'en' = 'es') => {
   return el;
 };
 
+const BLOCKED_HOME = ['hsts', 'csp', 'x-content-type', 'referrer-policy', 'cookie-flags', 'version-leak']
+  .map((id): CheckResult => ({ id, status: 'unknown', reason: 'blocked' }));
+
 const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
 afterEach(() => {
@@ -95,6 +98,14 @@ describe('renderReport summary', () => {
     expect(text(el.querySelector('.say2'))).toBe('Volví de ejemplo.com. No encontré nada a la vista.');
   });
 
+  it('says the site turned the bot away when every home-page check was blocked', () => {
+    const results = [...BLOCKED_HOME, { id: 'env-file', status: 'unknown', reason: 'blocked' }, { id: 'spf', status: 'pass' }] satisfies CheckResult[];
+    expect(text(render(state(results)).querySelector('.say2')))
+      .toBe('Volví de ejemplo.com. El sitio rechazó mis visitas: su firewall no deja pasar bots. Eso no es una falla, pero no pude revisarlo.');
+    expect(text(render(state([...results, { id: 'env-local', status: 'fail' }]), 'en').querySelector('.say2')))
+      .toBe("I'm back from ejemplo.com. 1 thing is exposed. The site turned my visits away: its firewall doesn't let bots in. That isn't a flaw, but I couldn't check it.");
+  });
+
   it('shows the stack, the number of checks and how they went', () => {
     const el = render(state([
       { id: 'env-file', status: 'fail' },
@@ -102,6 +113,33 @@ describe('renderReport summary', () => {
       { id: 'ds-store', status: 'pass' },
     ]));
     expect(el.querySelector('.who .mono')?.textContent).toBe('Laravel + nginx · 3 revisiones · 1 sin verificar · 1 bien');
+  });
+});
+
+describe('renderReport blocked site', () => {
+  it('asks the owner to let the bot in right after the summary when every home-page check was blocked', () => {
+    const el = render(state(BLOCKED_HOME));
+    const box = el.querySelector('.who + .let');
+    expect(text(box?.querySelector('.t'))).toBe('¿Es tuyo? Dejame pasar un rato');
+    expect([...box!.querySelectorAll('li')].map(text)).toEqual([
+      'En tu firewall o CDN, agregá una regla temporal que permita los pedidos cuyo User-Agent contenga gudbot/.',
+      'Mandá otro bot.',
+      'Borrá la regla apenas termine: cualquiera puede copiar ese user agent.',
+    ]);
+    expect(box?.querySelector('li code')?.textContent).toBe('gudbot/');
+    expect(text(render(state(BLOCKED_HOME), 'en').querySelector('.let .t'))).toBe('Is it yours? Let me in for a while');
+  });
+
+  it('has no box when the home page went through', () => {
+    const results = [...BLOCKED_HOME.slice(1), { id: 'hsts', status: 'pass' }, { id: 'env-file', status: 'unknown', reason: 'blocked' }] satisfies CheckResult[];
+    expect(render(state(results)).querySelector('.let')).toBeNull();
+  });
+
+  it('mentions it in the prompt for the agent', () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(state([...BLOCKED_HOME, { id: 'caa', status: 'fail' }])).querySelector<HTMLButtonElement>('button.all')!.click();
+    expect(writeText.mock.calls[0][0]).toContain('User-Agent contenga gudbot/');
   });
 });
 

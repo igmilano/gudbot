@@ -15,6 +15,8 @@ export interface Findings {
   ai: Entry[];
   // Replaces "nothing exposed" so a heavily blocked site never reads as a clean one.
   mostlyUnseen: boolean;
+  // Every home-page check was blocked: the site's firewall turned the bot away, which no fix in the report addresses.
+  siteBlocked: boolean;
 }
 
 const SEVERITY_ORDER: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
@@ -44,7 +46,9 @@ export function classify(results: CheckResult[]): Findings {
   const unknown = security.filter(e => e.result.status === 'unknown');
   const passed = security.filter(e => e.result.status === 'pass');
   const mostlyUnseen = unknown.length > 0 && unknown.length >= passed.length;
-  return { security, exposed, notes, unknown, passed, ai, mostlyUnseen };
+  const home = entries.filter(e => e.check.probe.kind === 'header');
+  const siteBlocked = home.length > 0 && home.every(e => e.result.reason === 'blocked');
+  return { security, exposed, notes, unknown, passed, ai, mostlyUnseen, siteBlocked };
 }
 
 export function withSubject(text: string, entry: Entry): string {
@@ -60,8 +64,9 @@ export function improvementsLine(findings: Findings, tr: Tr): string {
   return tr(also ? 'also_improve' : 'can_improve', { n });
 }
 
-/** The sentence that keeps a mostly unseen report from reading as a clean one, or '' when most of it was seen. */
+/** The sentence that keeps a blocked or mostly unseen report from reading as a clean one, or '' when most of it was seen. */
 export function unseenLine(findings: Findings, tr: Tr): string {
+  if (findings.siteBlocked) return tr('site_blocked');
   return findings.mostlyUnseen ? tr('saw_little') : '';
 }
 

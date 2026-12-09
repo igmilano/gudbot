@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { reportMarkdown } from '../../src/api/markdown';
 import { handleReadReport } from '../../src/api/report';
 import { REPORT_PREFIX } from '../../src/shared/keys';
-import type { Env, StoredReport } from '../../src/shared/types';
+import type { CheckResult, Env, StoredReport } from '../../src/shared/types';
 import { getCheck } from '../../src/catalog/index';
 import { memoryKv } from '../helpers/kv';
 
@@ -66,6 +66,24 @@ describe('reportMarkdown', () => {
     const md = reportMarkdown({ ...REPORT, results: [{ id: 'dmarc', status: 'unknown', reason: 'blocked' }] }, 'en');
     expect(md).toContain("I'm back from ejemplo.com. I couldn't see most of the site.");
     expect(md).not.toContain('I found nothing exposed');
+  });
+
+  it('says the site turned the bot away and how to let it in when every home-page check was blocked', () => {
+    const results = ['hsts', 'csp', 'cookie-flags'].map((id): CheckResult => ({ id, status: 'unknown', reason: 'blocked' }));
+    const md = reportMarkdown({ ...REPORT, results }, 'es');
+    expect(md).toContain('Volví de ejemplo.com. El sitio rechazó mis visitas: su firewall no deja pasar bots. Eso no es una falla, pero no pude revisarlo.');
+    expect(md).not.toContain('No pude ver la mayor parte del sitio.');
+    expect(md).toContain([
+      '## ¿Es tuyo? Dejame pasar un rato', '',
+      '1. En tu firewall o CDN, agregá una regla temporal que permita los pedidos cuyo User-Agent contenga `gudbot/`.',
+      '2. Mandá otro bot.',
+      '3. Borrá la regla apenas termine: cualquiera puede copiar ese user agent.', '',
+    ].join('\n'));
+    expect(md.indexOf('## ¿Es tuyo?')).toBeLessThan(md.indexOf('## 3 sin verificar'));
+  });
+
+  it('has no let-me-in section when the home page went through', () => {
+    expect(reportMarkdown(REPORT, 'en')).not.toContain('Let me in');
   });
 });
 

@@ -35,6 +35,20 @@ export const STRINGS: Record<string, L10n> = {
   found_one_em: { es: '1 cosa a la vista.', en: '1 thing is exposed.' },
   found_none: { es: 'No encontré nada a la vista.', en: 'I found nothing exposed.' },
   saw_little: { es: 'No pude ver la mayor parte del sitio.', en: "I couldn't see most of the site." },
+  site_blocked: {
+    es: 'El sitio rechazó mis visitas: su firewall no deja pasar bots. Eso no es una falla, pero no pude revisarlo.',
+    en: "The site turned my visits away: its firewall doesn't let bots in. That isn't a flaw, but I couldn't check it.",
+  },
+  let_in: { es: '¿Es tuyo? Dejame pasar un rato', en: 'Is it yours? Let me in for a while' },
+  let_in_rule: {
+    es: 'En tu firewall o CDN, agregá una regla temporal que permita los pedidos cuyo User-Agent contenga {ua}.',
+    en: 'In your firewall or CDN, add a temporary rule that allows requests whose User-Agent contains {ua}.',
+  },
+  let_in_send: { es: 'Mandá otro bot.', en: 'Send another bot.' },
+  let_in_remove: {
+    es: 'Borrá la regla apenas termine: cualquiera puede copiar ese user agent.',
+    en: "Delete the rule as soon as it's done: anyone can copy that user agent.",
+  },
   checks: { es: '{n} revisiones', en: '{n} checks' },
   checks_one: { es: '1 revisión', en: '1 check' },
   unverified: { es: '{n} sin verificar', en: '{n} unverified' },
@@ -55,6 +69,10 @@ export const STRINGS: Record<string, L10n> = {
   copy_failed: { es: 'No se pudo copiar', en: "Couldn't copy" },
   copy_all: { es: 'Copiar todo para tu agente', en: 'Copy all for your agent' },
   agent_intro: { es: 'GudBot revisó {host} desde afuera. Arreglá esto en el código del sitio:', en: 'GudBot checked {host} from outside. Fix this in the site code:' },
+  agent_blocked: {
+    es: 'El firewall del sitio rechazó a GudBot, así que no pudo revisarlo entero. Para otra revisión, permití por un rato los pedidos cuyo User-Agent contenga {ua} y borrá la regla al terminar.',
+    en: "The site's firewall turned GudBot away, so it couldn't check all of it. For another check, allow requests whose User-Agent contains {ua} for a while and delete the rule when it's done.",
+  },
   reason_timeout: { es: 'tardó demasiado', en: 'took too long' },
   reason_blocked: { es: 'bloqueado', en: 'blocked' },
   reason_unclear: { es: 'no se pudo saber', en: 'could not tell' },

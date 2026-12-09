@@ -62,4 +62,11 @@ describe('agentPrompt', () => {
     const prompt = agentPrompt('ejemplo.com', 'unknown', classify([{ id: 'csp', status: 'fail' }]), 'es');
     expect(prompt).toContain('desde afuera. Arreglá esto en el código del sitio:\n\nMejoras recomendadas:\n\n1. ');
   });
+
+  it('tells how to let the bot in only when the site turned it away', () => {
+    const blocked = ['hsts', 'csp'].map((id): CheckResult => ({ id, status: 'unknown', reason: 'blocked' }));
+    const prompt = agentPrompt('ejemplo.com', 'unknown', classify([...blocked, { id: 'caa', status: 'fail' }]), 'en');
+    expect(prompt.endsWith("allow requests whose User-Agent contains gudbot/ for a while and delete the rule when it's done.")).toBe(true);
+    expect(agentPrompt('ejemplo.com', 'unknown', classify(RESULTS), 'en')).not.toContain('gudbot/');
+  });
 });
